@@ -10,7 +10,7 @@ class StatusChip extends StatelessWidget {
   (Color, Color) get _colors => switch (status) {
         JobStatus.received => (
             AppColors.textSecondary,
-            const Color(0xFFEEF2F8)
+            const Color(0xFF22385C)
           ),
         JobStatus.diagnosing => (AppColors.primary, AppColors.primarySoft),
         JobStatus.waitingApproval => (AppColors.warning, AppColors.warningSoft),

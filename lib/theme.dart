@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const bg = Color(0xFFF4F7FC);
-  static const surface = Colors.white;
-  static const border = Color(0xFFE2E9F4);
-  static const textPrimary = Color(0xFF0B1B33);
-  static const textSecondary = Color(0xFF52637C);
-  static const textMuted = Color(0xFF8A99B3);
-  static const primary = Color(0xFF2563EB);
-  static const primaryDark = Color(0xFF1D4ED8);
-  static const primarySoft = Color(0xFFEAF1FE);
+  static const bg = Color(0xFF0C1B33);
+  static const surface = Color(0xFF142747);
+  static const border = Color(0xFF27436E);
+  static const textPrimary = Color(0xFFF4F8FF);
+  static const textSecondary = Color(0xFFAFC2DC);
+  static const textMuted = Color(0xFF7E93B5);
+  static const primary = Color(0xFF2F7DFF);
+  static const primaryDark = Color(0xFF2563EB);
+  static const primarySoft = Color(0xFF1B3A6B);
   static const navy = Color(0xFF0B1B33);
   static const navySoft = Color(0xFF16294A);
-  static const success = Color(0xFF15803D);
-  static const successSoft = Color(0xFFE7F6EC);
-  static const warning = Color(0xFFB45309);
-  static const warningSoft = Color(0xFFFDF3E3);
-  static const danger = Color(0xFFDC2626);
-  static const dangerSoft = Color(0xFFFDECEC);
-  static const purple = Color(0xFF7C3AED);
-  static const purpleSoft = Color(0xFFF1EAFE);
-  static const teal = Color(0xFF0F766E);
-  static const tealSoft = Color(0xFFE3F5F3);
+  static const success = Color(0xFF34D399);
+  static const successSoft = Color(0xFF12382E);
+  static const warning = Color(0xFFFBBF24);
+  static const warningSoft = Color(0xFF3D2E10);
+  static const danger = Color(0xFFF87171);
+  static const dangerSoft = Color(0xFF3E1D26);
+  static const purple = Color(0xFFA78BFA);
+  static const purpleSoft = Color(0xFF2D2452);
+  static const teal = Color(0xFF2DD4BF);
+  static const tealSoft = Color(0xFF123B38);
 }
 
 class AppBreakpoints {
@@ -43,10 +43,13 @@ ThemeData buildTheme() {
     seedColor: AppColors.primary,
     primary: AppColors.primary,
     surface: AppColors.surface,
-    brightness: Brightness.light,
+    onSurface: AppColors.textPrimary,
+    outline: AppColors.border,
+    brightness: Brightness.dark,
   );
   return ThemeData(
     useMaterial3: true,
+    brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
     textTheme: const TextTheme(
@@ -82,7 +85,7 @@ ThemeData buildTheme() {
         const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surface,
+      fillColor: AppColors.bg,
       labelStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
       hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -126,10 +129,21 @@ ThemeData buildTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.navy,
+      backgroundColor: AppColors.navySoft,
       contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
+    iconTheme: const IconThemeData(color: AppColors.textSecondary),
+    popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.surface,
+        textStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: AppColors.border))),
+    textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: AppColors.primary,
+        selectionColor: AppColors.primarySoft,
+        selectionHandleColor: AppColors.primary),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

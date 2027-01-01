@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../state/store.dart';
@@ -32,7 +32,8 @@ class _JobsPageState extends State<JobsPage> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
-    var jobs = store.visibleJobs;
+    var jobs = [...store.visibleJobs]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase();
       jobs = jobs.where((j) {
@@ -59,12 +60,17 @@ class _JobsPageState extends State<JobsPage> {
               Row(
                 children: [
                   const Expanded(
-                    child: Text('Jobs',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                    child: Text('Repair jobs',
+                        style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.4)),
                   ),
                   if (store.role != AppRole.technician)
                     IconButton.filled(
-                      onPressed: () => showDialog(context: context, builder: (_) => const JobFormDialog()),
+                      onPressed: () => showDialog(
+                          context: context,
+                          builder: (_) => const JobFormDialog()),
                       icon: const Icon(Icons.add, size: 18),
                       style: IconButton.styleFrom(
                         backgroundColor: AppColors.primary,
@@ -74,8 +80,9 @@ class _JobsPageState extends State<JobsPage> {
                 ],
               ),
               const SizedBox(height: 4),
-              const Text('All repair jobs in the shop',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              const Text('Search, filter, and open any job',
+                  style:
+                      TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             ] else
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -83,17 +90,23 @@ class _JobsPageState extends State<JobsPage> {
                   const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Jobs',
-                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                      Text('Repair jobs',
+                          style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4)),
                       SizedBox(height: 4),
-                      Text('All repair jobs in the shop',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                      Text('Search, filter, and open any job',
+                          style: TextStyle(
+                              color: AppColors.textSecondary, fontSize: 13)),
                     ],
                   ),
                   const Spacer(),
                   if (store.role != AppRole.technician)
                     FilledButton.icon(
-                      onPressed: () => showDialog(context: context, builder: (_) => const JobFormDialog()),
+                      onPressed: () => showDialog(
+                          context: context,
+                          builder: (_) => const JobFormDialog()),
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('New Job'),
                     ),
@@ -112,7 +125,8 @@ class _JobsPageState extends State<JobsPage> {
                       children: [
                         TextField(
                           decoration: const InputDecoration(
-                            prefixIcon: Icon(Icons.search, size: 18, color: AppColors.textMuted),
+                            prefixIcon: Icon(Icons.search,
+                                size: 18, color: AppColors.textMuted),
                             hintText: 'Search job, customer, phone, IMEI',
                           ),
                           onChanged: (v) => setState(() => _query = v),
@@ -129,13 +143,17 @@ class _JobsPageState extends State<JobsPage> {
                             child: DropdownButton<JobStatus?>(
                               value: _filter,
                               isExpanded: true,
-                              hint: const Text('All statuses', style: TextStyle(fontSize: 13)),
+                              hint: const Text('All statuses',
+                                  style: TextStyle(fontSize: 13)),
                               style: const TextStyle(
-                                  fontSize: 13, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                                  fontSize: 13,
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w500),
                               items: [
-                                const DropdownMenuItem(value: null, child: Text('All statuses')),
-                                ...JobStatus.values
-                                    .map((s) => DropdownMenuItem(value: s, child: Text(s.label))),
+                                const DropdownMenuItem(
+                                    value: null, child: Text('All statuses')),
+                                ...JobStatus.values.map((s) => DropdownMenuItem(
+                                    value: s, child: Text(s.label))),
                               ],
                               onChanged: (v) => setState(() => _filter = v),
                             ),
@@ -148,8 +166,10 @@ class _JobsPageState extends State<JobsPage> {
                         Expanded(
                           child: TextField(
                             decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.search, size: 18, color: AppColors.textMuted),
-                              hintText: 'Search job no, customer, phone, or IMEI',
+                              prefixIcon: Icon(Icons.search,
+                                  size: 18, color: AppColors.textMuted),
+                              hintText:
+                                  'Search job no, customer, phone, or IMEI',
                             ),
                             onChanged: (v) => setState(() => _query = v),
                           ),
@@ -165,13 +185,17 @@ class _JobsPageState extends State<JobsPage> {
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<JobStatus?>(
                               value: _filter,
-                              hint: const Text('All statuses', style: TextStyle(fontSize: 13)),
+                              hint: const Text('All statuses',
+                                  style: TextStyle(fontSize: 13)),
                               style: const TextStyle(
-                                  fontSize: 13, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                                  fontSize: 13,
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w500),
                               items: [
-                                const DropdownMenuItem(value: null, child: Text('All statuses')),
-                                ...JobStatus.values
-                                    .map((s) => DropdownMenuItem(value: s, child: Text(s.label))),
+                                const DropdownMenuItem(
+                                    value: null, child: Text('All statuses')),
+                                ...JobStatus.values.map((s) => DropdownMenuItem(
+                                    value: s, child: Text(s.label))),
                               ],
                               onChanged: (v) => setState(() => _filter = v),
                             ),
@@ -187,9 +211,11 @@ class _JobsPageState extends State<JobsPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.search_off, size: 40, color: AppColors.textMuted),
+                          const Icon(Icons.search_off,
+                              size: 40, color: AppColors.textMuted),
                           const SizedBox(height: 8),
-                          Text('No jobs match your filter', style: TextStyle(color: AppColors.textSecondary)),
+                          Text('No jobs match your filter',
+                              style: TextStyle(color: AppColors.textSecondary)),
                         ],
                       ),
                     )
@@ -199,7 +225,8 @@ class _JobsPageState extends State<JobsPage> {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: narrow ? _cardList(store, jobs) : _table(store, jobs),
+                      child:
+                          narrow ? _cardList(store, jobs) : _table(store, jobs),
                     ),
             ),
           ],
@@ -222,23 +249,43 @@ class _JobsPageState extends State<JobsPage> {
               SizedBox(
                   width: 90,
                   child: Text('JOB',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.6))),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
+                          letterSpacing: 0.6))),
               SizedBox(
                   width: 140,
                   child: Text('DEVICE',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.6))),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
+                          letterSpacing: 0.6))),
               Expanded(
                   child: Text('CUSTOMER',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.6))),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
+                          letterSpacing: 0.6))),
               SizedBox(
-                  width: 100,
+                  width: 150,
                   child: Text('STATUS',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.6))),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
+                          letterSpacing: 0.6))),
               SizedBox(
                   width: 90,
                   child: Text('AMOUNT',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 0.6))),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
+                          letterSpacing: 0.6))),
             ],
           ),
         ),
@@ -252,12 +299,15 @@ class _JobsPageState extends State<JobsPage> {
               return InkWell(
                 onTap: () => context.go('/jobs/${j.id}'),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                   child: Row(
                     children: [
                       SizedBox(
                         width: 90,
-                        child: Text(j.id, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                        child: Text(j.id,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 13)),
                       ),
                       SizedBox(
                         width: 140,
@@ -267,17 +317,21 @@ class _JobsPageState extends State<JobsPage> {
                             style: const TextStyle(fontSize: 13)),
                       ),
                       Expanded(
-                        child: Text('${c?.name ?? 'Unknown'}  \u2022  ${c?.phone ?? ''}',
+                        child: Text(
+                            '${c?.name ?? 'Unknown'}  \u2022  ${c?.phone ?? ''}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary)),
                       ),
-                      SizedBox(width: 100, child: StatusChip(status: j.status)),
+                      SizedBox(width: 150, child: StatusChip(status: j.status)),
                       SizedBox(
                         width: 90,
-                        child: Text(store.canSeeMoney ? _money(j.finalPrice) : '\u2014',
+                        child: Text(
+                            store.canSeeMoney ? _money(j.finalPrice) : '\u2014',
                             textAlign: TextAlign.right,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w700)),
                       ),
                     ],
                   ),
@@ -310,18 +364,21 @@ class _JobsPageState extends State<JobsPage> {
                       child: Text('${j.id}  \u2022  ${j.device}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 13)),
                     ),
                     if (store.canSeeMoney)
                       Text(_money(j.finalPrice),
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 13)),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text('${c?.name ?? 'Unknown'}  \u2022  ${c?.phone ?? ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.textSecondary)),
                 const SizedBox(height: 8),
                 StatusChip(status: j.status),
               ],
