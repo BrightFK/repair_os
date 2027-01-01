@@ -24,12 +24,24 @@ class _JobsPageState extends State<JobsPage> {
   JobStatus? _filter;
   String _sort = 'newest';
   final _sortNotifier = ValueNotifier<String?>('newest');
+  final _sortNotifier = ValueNotifier<String?>('newest');
 
   @override
   void dispose() {
     _searchController.dispose();
     _sortNotifier.dispose();
+    _sortNotifier.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = context.read<AppStore>();
+    if (!store.canSeeMoney && _sort == 'balance') {
+      _sort = 'newest';
+      _sortNotifier.value = 'newest';
+    }
   }
 
   @override
