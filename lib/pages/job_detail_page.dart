@@ -1,11 +1,22 @@
-﻿import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:animated_flip_counter/animated_flip_counter.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import '../state/store.dart';
-import '../state/role.dart';
-import '../widgets/status_chip.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
+import 'package:toastification/toastification.dart';
 import '../data/models.dart';
+import '../state/role.dart';
+import '../state/store.dart';
 import '../theme.dart';
+import '../widgets/status_chip.dart';
+
+class _MI {
+  final String key, label;
+  final IconData icon;
+  final Color color, soft;
+  const _MI(this.key, this.label, this.icon, this.color, this.soft);
+}
 
 class JobDetailPage extends StatefulWidget {
   final String jobId;
@@ -17,16 +28,265 @@ class JobDetailPage extends StatefulWidget {
 
 class _JobDetailPageState extends State<JobDetailPage> {
   bool _pinVisible = false;
+  String _payMethod = 'cash';
+
+  static const _sub = TextStyle(fontSize: 12, color: AppColors.textSecondary);
+  static const _muted = TextStyle(fontSize: 11, color: AppColors.textMuted);
+
+  static const _methods = [
+    _MI('cash', 'Cash', LucideIcons.banknote, AppColors.success,
+        AppColors.successSoft),
+    _MI('transfer', 'Transfer', LucideIcons.arrowRightLeft, AppColors.primary,
+        AppColors.primarySoft),
+    _MI('pos', 'POS', LucideIcons.creditCard, AppColors.purple,
+        AppColors.purpleSoft),
+  ];
 
   String _money(int n) {
-    final s = n.toString();
-    final buf = StringBuffer();
+    final s = n.abs().toString();
+    final b = StringBuffer();
     for (int i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-      buf.write(s[i]);
+      if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+      b.write(s[i]);
     }
-    return '\u20A6${buf.toString()}';
+    return '${n < 0 ? '-' : ''}\u20A6$b';
   }
+
+  String _date(DateTime d) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    return '${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  _MI _infoFor(String method) => _methods.firstWhere(
+        (m) => m.key == method,
+        orElse: () => const _MI('other', 'Other', LucideIcons.wallet,
+            AppColors.teal, AppColors.tealSoft),
+      );
+
+  void _toast(String title, ToastificationType type) {
+    toastification.show(
+      context: context,
+      type: type,
+      style: ToastificationStyle.flat,
+      title: Text(title),
+      autoCloseDuration: const Duration(seconds: 3),
+    );
+  }
+
+  BoxDecoration _card() => BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      );
+
+  Widget _iconBox(IconData icon, Color color, Color soft, double size) =>
+      Container(
+        width: size,
+        height: size,
+        decoration:
+            BoxDecoration(color: soft, borderRadius: BorderRadius.circular(9)),
+        child: Icon(icon, size: size * 0.48, color: color),
+      );
+
+  Widget _panel(IconData icon, String title, String subtitle,
+          List<Widget> children) =>
+      Container(
+        width: double.infinity,
+        decoration: _card(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Row(children: [
+              _iconBox(icon, AppColors.primary, AppColors.primarySoft, 32),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(title,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _sub),
+                  ])),
+            ]),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: children),
+          ),
+        ]),
+      );
+
+  Widget _kv(String k, String v, {bool bold = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+              width: 104,
+              child: Text(k,
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted))),
+          Expanded(
+              child: Text(v,
+                  style: TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+                      color: AppColors.textPrimary))),
+        ]),
+      );
+
+  Widget _stepper(Job j) {
+    const statuses = JobStatus.values;
+    final current = statuses.indexOf(j.status);
+    return _panel(
+      LucideIcons.wrench,
+      'Repair progress',
+      j.status.next == null
+          ? 'This job is completed'
+          : 'Next step: ${j.status.next!.label}',
+      [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (int i = 0; i < statuses.length; i++) ...[
+              SizedBox(
+                width: 88,
+                child: Column(children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOut,
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: i < current
+                          ? AppColors.success
+                          : i == current
+                              ? AppColors.primary
+                              : AppColors.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: i < current
+                            ? AppColors.success
+                            : i == current
+                                ? AppColors.primary
+                                : AppColors.border,
+                      ),
+                    ),
+                    child: Center(
+                      child: i < current
+                          ? const Icon(LucideIcons.check,
+                              size: 15, color: Colors.white)
+                          : Text('${i + 1}',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: i == current
+                                      ? Colors.white
+                                      : AppColors.textMuted)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(statuses[i].label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              i == current ? FontWeight.w800 : FontWeight.w600,
+                          color: i == current
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary)),
+                ]),
+              ),
+              if (i < statuses.length - 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Container(
+                      width: 24,
+                      height: 2,
+                      color:
+                          i < current ? AppColors.success : AppColors.border),
+                ),
+            ],
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _methodChip(_MI m) {
+    final selected = _payMethod == m.key;
+    return InkWell(
+      onTap: () => setState(() => _payMethod = m.key),
+      borderRadius: BorderRadius.circular(99),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : AppColors.surface,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(m.icon,
+              size: 14,
+              color: selected ? Colors.white : AppColors.textSecondary),
+          const SizedBox(width: 6),
+          Text(m.label,
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : AppColors.textSecondary)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _guard(IconData icon, String title, String subtitle) =>
+      SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: _panel(icon, title, subtitle, [
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => context.go('/jobs'),
+                icon: const Icon(LucideIcons.arrowLeft, size: 16),
+                label: const Text('Back to jobs'),
+              ),
+            ),
+          ]),
+        )),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -39,271 +299,371 @@ class _JobDetailPageState extends State<JobDetailPage> {
       }
     }
     if (job == null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Job not found'),
-            TextButton(onPressed: () => context.go('/jobs'), child: const Text('Back to jobs')),
-          ],
-        ),
-      );
+      return _guard(LucideIcons.search, 'Job not found',
+          'This job may have been removed from the demo data.');
     }
     final j = job;
+
+    if (store.role == AppRole.technician && j.assignedTo != store.currentTech) {
+      return _guard(LucideIcons.lock, 'Not your job',
+          'This job is assigned to another technician.');
+    }
+
     final c = store.customerOf(j.customerId);
     final tech = store.techOf(j.assignedTo);
-    final canAdvance = store.role != AppRole.technician || j.assignedTo == store.currentTech;
+    final canAdvance =
+        store.role != AppRole.technician || j.assignedTo == store.currentTech;
+    final canViewPin = store.role == AppRole.owner ||
+        (store.role == AppRole.technician && j.assignedTo == store.currentTech);
+    final canCollectBalance = j.status.index >= JobStatus.repairing.index;
+    final paidPercent =
+        j.finalPrice == 0 ? 1.0 : (j.deposit / j.finalPrice).clamp(0.0, 1.0);
+    final jobPayments = store.payments.where((p) => p.jobId == j.id).toList()
+      ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
+
+    Future<void> advance() async {
+      final next = j.status.next;
+      if (next == null) return;
+      if (next == JobStatus.collected && j.balance > 0) {
+        _toast('Collect the balance before marking collected',
+            ToastificationType.warning);
+        return;
+      }
+      await store.advanceStatus(j.id);
+      if (!mounted) return;
+      _toast('Moved to ${next.label}', ToastificationType.success);
+    }
 
     return LayoutBuilder(builder: (context, constraints) {
-      final narrow = constraints.maxWidth < 640;
-      final twoCol = constraints.maxWidth > 900;
+      final width = constraints.maxWidth;
+      final narrow = width < 640;
+      final twoCol = width >= 920;
 
-      final left = Column(
-        children: [
-          _panel('Customer', [
-            _kv('Name', c?.name ?? 'Unknown'),
-            _kv('Phone', c?.phone ?? '\u2014'),
-          ]),
-          const SizedBox(height: 12),
-          _panel('Device', [
-            _kv('Model', j.device),
-            _kv('IMEI', j.imei),
-            _kv('Condition', j.condition),
-            _kv('Accessories', j.accessories),
-          ]),
-          const SizedBox(height: 12),
-          _panel('Fault', [
-            _kv('Reported', j.fault),
-          ]),
-        ],
-      );
+      final advanceButton = canAdvance && j.status.next != null
+          ? FilledButton.icon(
+              onPressed: advance,
+              icon: const Icon(LucideIcons.arrowRight, size: 17),
+              label: Text(
+                  narrow ? 'Advance' : 'Advance to ${j.status.next!.label}'),
+            )
+          : null;
 
-      final right = Column(
-        children: [
-          _panel('Assignment', [
-            _kv('Technician', tech?.name ?? j.assignedTo),
-            _kv('Part', j.partName ?? '\u2014'),
-          ]),
-          const SizedBox(height: 12),
-          if (store.canSeeMoney)
-            _panel('Payment', [
-              _kv('Estimated', _money(j.estimatedPrice)),
-              _kv('Final', _money(j.finalPrice)),
-              _kv('Deposit paid', _money(j.deposit)),
-              const Divider(height: 20),
-              _kv('Balance', _money(j.balance), bold: true),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  onPressed: j.balance <= 0
-                      ? null
-                      : () async {
-                          final bal = j.balance;
-                          await store.markPaid(j.id, bal, 'cash');
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Balance marked as paid')),
-                            );
-                          }
-                        },
-                  icon: const Icon(Icons.payments_outlined, size: 18),
-                  label: Text(j.balance <= 0 ? 'Fully paid' : 'Mark balance paid (${_money(j.balance)})'),
-                ),
-              ),
-            ]),
-          const SizedBox(height: 12),
-          _panel('Phone PIN', [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _pinVisible ? j.pin : '\u2022\u2022\u2022\u2022\u2022\u2022',
-                    style: const TextStyle(
-                        fontSize: 18, letterSpacing: 3, fontFamily: 'monospace', fontWeight: FontWeight.w600),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: () => setState(() => _pinVisible = !_pinVisible),
-                  icon: Icon(_pinVisible ? Icons.visibility_off : Icons.visibility, size: 16),
-                  label: Text(_pinVisible ? 'Hide' : 'Reveal'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            const Text('Only owner & assigned technician may view',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
-          ]),
-          const SizedBox(height: 12),
-          _panel('Notes', [
-            Text(j.notes.isEmpty ? 'No notes yet' : j.notes,
-                style: const TextStyle(fontSize: 13, height: 1.5)),
-          ]),
-        ],
-      );
-
-      return SingleChildScrollView(
-        padding: EdgeInsets.all(narrow ? 16 : 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (narrow) ...[
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => context.go('/jobs'),
-                    icon: const Icon(Icons.arrow_back, size: 20),
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: const BorderSide(color: AppColors.border),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${j.id}  \u2022  ${j.device}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
-                        const SizedBox(height: 2),
-                        Text('Received ${j.createdAt.day}/${j.createdAt.month}/${j.createdAt.year}',
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  StatusChip(status: j.status),
-                  const Spacer(),
-                  if (canAdvance && j.status.next != null)
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final nextLabel = j.status.next!.label;
-                        await store.advanceStatus(j.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text('Moved to $nextLabel')));
-                        }
-                      },
-                      icon: const Icon(Icons.arrow_forward, size: 16),
-                      label: Text('Advance', style: const TextStyle(fontSize: 13)),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                    ),
-                ],
-              ),
-            ] else
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => context.go('/jobs'),
-                    icon: const Icon(Icons.arrow_back, size: 20),
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: const BorderSide(color: AppColors.border),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${j.id}  \u2022  ${j.device}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
-                        const SizedBox(height: 4),
-                        Text('Received ${j.createdAt.day}/${j.createdAt.month}/${j.createdAt.year}',
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  StatusChip(status: j.status),
-                  const SizedBox(width: 12),
-                  if (canAdvance && j.status.next != null)
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final nextLabel = j.status.next!.label;
-                        await store.advanceStatus(j.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text('Moved to $nextLabel')));
-                        }
-                      },
-                      icon: const Icon(Icons.arrow_forward, size: 18),
-                      label: Text('Advance to ${j.status.next!.label}'),
-                    ),
-                ],
-              ),
-            const SizedBox(height: 16),
-            if (twoCol)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 5, child: left),
-                  const SizedBox(width: 16),
-                  Expanded(flex: 4, child: right),
-                ],
-              )
-            else
-              Column(children: [left, const SizedBox(height: 12), right]),
-          ],
+      final backButton = IconButton(
+        tooltip: 'Back to jobs',
+        onPressed: () => context.go('/jobs'),
+        icon: const Icon(LucideIcons.arrowLeft, size: 19),
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.textPrimary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: const BorderSide(color: AppColors.border),
+          ),
         ),
       );
-    });
-  }
 
-  Widget _panel(String title, List<Widget> children) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.textPrimary)),
-          const SizedBox(height: 12),
-          ...children,
+      final titleBlock =
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(j.device,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: narrow ? 19 : 23,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: AppColors.textPrimary)),
+        const SizedBox(height: 4),
+        Text(
+            '${j.id} \u2022 ${c?.name ?? 'Unknown customer'} \u2022 Received ${_date(j.createdAt)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style:
+                const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+      ]);
+
+      final left = Column(children: [
+        _panel(LucideIcons.user, 'Customer', 'Who owns this device', [
+          _kv('Name', c?.name ?? 'Unknown'),
+          _kv('Phone', c?.phone ?? '\u2014'),
+        ]),
+        const SizedBox(height: 16),
+        _panel(LucideIcons.smartphone, 'Device', 'Intake record', [
+          _kv('Model', j.device),
+          _kv('IMEI', j.imei.isEmpty ? '\u2014' : j.imei),
+          _kv('Condition', j.condition.isEmpty ? '\u2014' : j.condition),
+          _kv('Accessories', j.accessories.isEmpty ? '\u2014' : j.accessories),
+        ]),
+        const SizedBox(height: 16),
+        _panel(LucideIcons.wrench, 'Fault', 'What the customer reported', [
+          _kv('Reported', j.fault),
+          _kv('Received', _date(j.createdAt)),
+        ]),
+      ]);
+
+      final right = Column(children: [
+        _panel(
+            LucideIcons.userCheck, 'Assignment', 'Who is handling this job', [
+          _kv('Technician', tech?.name ?? j.assignedTo),
+          _kv('Part', j.partName ?? '\u2014'),
+          _kv('Status', j.status.label, bold: true),
+        ]),
+        if (store.canSeeMoney) ...[
+          const SizedBox(height: 16),
+          _panel(
+              LucideIcons.wallet, 'Payment', 'Estimate, deposit, and balance', [
+            _kv('Estimated', _money(j.estimatedPrice)),
+            _kv('Final', _money(j.finalPrice)),
+            _kv('Deposit paid', _money(j.deposit)),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: paidPercent,
+                minHeight: 8,
+                backgroundColor: AppColors.border,
+                color: AppColors.success,
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(
+                '${_money(j.deposit)} of ${_money(j.finalPrice)} paid \u2022 ${(paidPercent * 100).round()}%',
+                style: _muted),
+            const Divider(height: 24),
+            Row(children: [
+              const Expanded(
+                  child: Text('Balance',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary))),
+              AnimatedFlipCounter(
+                value: j.balance,
+                prefix: '\u20A6',
+                thousandSeparator: ',',
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeOut,
+                textStyle: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color:
+                        j.balance > 0 ? AppColors.warning : AppColors.success),
+              ),
+            ]),
+            if (j.balance > 0 && canCollectBalance) ...[
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final m in _methods) _methodChip(m),
+              ]),
+            ],
+            if (j.balance > 0 && !canCollectBalance) ...[
+              const SizedBox(height: 12),
+              const Row(children: [
+                Icon(LucideIcons.lock, size: 14, color: AppColors.warning),
+                SizedBox(width: 7),
+                Expanded(
+                    child: Text('Balance opens after customer approval.',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.warning))),
+              ]),
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: j.balance > 0 && canCollectBalance
+                    ? () async {
+                        final bal = j.balance;
+                        await store.markPaid(j.id, bal, _payMethod);
+                        if (!mounted) return;
+                        _toast('Balance marked as paid',
+                            ToastificationType.success);
+                      }
+                    : null,
+                icon: Icon(
+                  j.balance <= 0
+                      ? LucideIcons.check
+                      : canCollectBalance
+                          ? LucideIcons.wallet
+                          : LucideIcons.lock,
+                  size: 17,
+                ),
+                label: Text(j.balance <= 0
+                    ? 'Fully paid'
+                    : canCollectBalance
+                        ? 'Mark balance paid (${_money(j.balance)})'
+                        : 'Waiting approval'),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          _panel(LucideIcons.receipt, 'Payment history',
+              '${jobPayments.length} recorded for this job', [
+            if (jobPayments.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Center(
+                    child: Column(children: [
+                  Icon(LucideIcons.receipt,
+                      size: 26, color: AppColors.textMuted),
+                  SizedBox(height: 8),
+                  Text('No payments recorded yet', style: _sub),
+                ])),
+              )
+            else
+              for (int i = 0; i < jobPayments.length; i++) ...[
+                if (i > 0) const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(children: [
+                    _iconBox(
+                        _infoFor(jobPayments[i].method).icon,
+                        _infoFor(jobPayments[i].method).color,
+                        _infoFor(jobPayments[i].method).soft,
+                        34),
+                    const SizedBox(width: 11),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(_infoFor(jobPayments[i].method).label,
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary)),
+                          const SizedBox(height: 2),
+                          Text(
+                              '${jobPayments[i].id} \u2022 ${_date(jobPayments[i].paidAt)}',
+                              style: _muted),
+                        ])),
+                    Text(_money(jobPayments[i].amount),
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary)),
+                  ]),
+                ),
+              ],
+          ]),
         ],
-      ),
-    );
-  }
-
-  Widget _kv(String k, String v, {bool bold = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-              width: 90,
-              child: Text(k,
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w500))),
-          Expanded(
-            child: Text(v, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
+        const SizedBox(height: 16),
+        _panel(LucideIcons.shieldCheck, 'Phone PIN',
+            'Only owner and assigned technician', [
+          if (canViewPin)
+            Row(children: [
+              Expanded(
+                  child: Text(
+                _pinVisible ? j.pin : '\u2022\u2022\u2022\u2022\u2022\u2022',
+                style: const TextStyle(
+                    fontSize: 18,
+                    letterSpacing: 3,
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary),
+              )),
+              TextButton.icon(
+                onPressed: () => setState(() => _pinVisible = !_pinVisible),
+                icon: Icon(_pinVisible ? LucideIcons.eyeOff : LucideIcons.eye,
+                    size: 16),
+                label: Text(_pinVisible ? 'Hide' : 'Reveal'),
+              ),
+            ])
+          else
+            const Row(children: [
+              Icon(LucideIcons.lock, size: 16, color: AppColors.textMuted),
+              SizedBox(width: 8),
+              Expanded(
+                  child: Text('Hidden for this role',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary))),
+            ]),
+        ]),
+        const SizedBox(height: 16),
+        _panel(LucideIcons.stickyNote, 'Notes', 'Extra job information', [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(j.notes.isEmpty ? 'No notes yet' : j.notes,
+                style: const TextStyle(
+                    fontSize: 13, height: 1.5, color: AppColors.textPrimary)),
           ),
-        ],
-      ),
-    );
+        ]),
+      ]);
+
+      return SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            narrow ? 16 : 28, narrow ? 16 : 24, narrow ? 16 : 28, 32),
+        child: Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1180),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (narrow)
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  backButton,
+                  const SizedBox(width: 12),
+                  Expanded(child: titleBlock),
+                ]),
+                const SizedBox(height: 14),
+                Row(children: [
+                  StatusChip(status: j.status),
+                  const Spacer(),
+                  if (advanceButton != null) advanceButton,
+                ]),
+              ])
+            else
+              Row(children: [
+                backButton,
+                const SizedBox(width: 14),
+                Expanded(child: titleBlock),
+                const SizedBox(width: 12),
+                StatusChip(status: j.status),
+                if (advanceButton != null) ...[
+                  const SizedBox(width: 12),
+                  advanceButton,
+                ],
+              ]),
+            const SizedBox(height: 18),
+            _stepper(j).animate(delay: 60.ms).fadeIn(duration: 340.ms).slideY(
+                begin: 0.05, end: 0, duration: 340.ms, curve: Curves.easeOut),
+            const SizedBox(height: 16),
+            if (twoCol)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                    flex: 5,
+                    child: left
+                        .animate(delay: 120.ms)
+                        .fadeIn(duration: 340.ms)
+                        .slideY(
+                            begin: 0.05,
+                            end: 0,
+                            duration: 340.ms,
+                            curve: Curves.easeOut)),
+                const SizedBox(width: 16),
+                Expanded(
+                    flex: 4,
+                    child: right
+                        .animate(delay: 180.ms)
+                        .fadeIn(duration: 340.ms)
+                        .slideY(
+                            begin: 0.05,
+                            end: 0,
+                            duration: 340.ms,
+                            curve: Curves.easeOut)),
+              ])
+            else ...[
+              left.animate(delay: 120.ms).fadeIn(duration: 340.ms).slideY(
+                  begin: 0.05, end: 0, duration: 340.ms, curve: Curves.easeOut),
+              const SizedBox(height: 16),
+              right.animate(delay: 180.ms).fadeIn(duration: 340.ms).slideY(
+                  begin: 0.05, end: 0, duration: 340.ms, curve: Curves.easeOut),
+            ],
+          ]),
+        )),
+      );
+    });
   }
 }
