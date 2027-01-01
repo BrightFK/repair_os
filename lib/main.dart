@@ -222,66 +222,98 @@ class AppShell extends StatelessWidget {
     );
 
     if (!desktop) {
+      final tabs = Container(
+        padding: EdgeInsets.fromLTRB(phone ? 14 : 24, 10, phone ? 14 : 24, 12),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(bottom: BorderSide(color: AppColors.border)),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: nav.map((item) {
+                  final sel = _selected(location, item.path);
+                  return Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => context.go(item.path),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: sel ? AppColors.primary : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(item.icon,
+                                size: 16,
+                                color:
+                                    sel ? Colors.white : AppColors.textMuted),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: sel
+                                          ? Colors.white
+                                          : AppColors.textSecondary)),
+                            ),
+                            if (item.badge != null) ...[
+                              const SizedBox(width: 5),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: sel
+                                      ? Colors.white.withValues(alpha: 0.22)
+                                      : AppColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text('${item.badge}',
+                                    style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: sel
+                                            ? Colors.white
+                                            : AppColors.primary)),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+        ),
+      );
+
       return Scaffold(
         backgroundColor: AppColors.bg,
         body: SafeArea(
           child: Column(
             children: [
               topBar,
+              tabs,
               Expanded(child: content),
-              Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(top: BorderSide(color: AppColors.border)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Row(
-                    children: nav.map((item) {
-                      final sel = _selected(location, item.path);
-                      return Expanded(
-                        child: InkWell(
-                          onTap: () => context.go(item.path),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  curve: Curves.easeOut,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: sel
-                                        ? AppColors.primarySoft
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Icon(item.icon,
-                                      size: 21,
-                                      color: sel
-                                          ? AppColors.primary
-                                          : AppColors.textMuted),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(item.label,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: sel
-                                          ? AppColors.primary
-                                          : AppColors.textMuted,
-                                    )),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
             ],
           ),
         ),

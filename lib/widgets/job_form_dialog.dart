@@ -357,7 +357,7 @@ class _JobFormDialogState extends State<JobFormDialog> {
                           ),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(
-                            value: effectiveTech,
+                            initialValue: effectiveTech,
                             isExpanded: true,
                             icon: const Icon(LucideIcons.chevronDown,
                                 size: 18, color: AppColors.textSecondary),

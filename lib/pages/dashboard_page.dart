@@ -343,13 +343,13 @@ class DashboardPage extends StatelessWidget {
             alignment: BarChartAlignment.spaceAround,
             minY: 0,
             maxY: maxY,
-            barTouchData: BarTouchData(enabled: true),
+            barTouchData: const BarTouchData(enabled: true),
             gridData: FlGridData(
               show: true,
               drawVerticalLine: false,
               horizontalInterval: 1,
               getDrawingHorizontalLine: (value) =>
-                  FlLine(color: AppColors.border, strokeWidth: 1),
+                  const FlLine(color: AppColors.border, strokeWidth: 1),
             ),
             borderData: FlBorderData(show: false),
             titlesData: FlTitlesData(
@@ -378,8 +378,9 @@ class DashboardPage extends StatelessWidget {
                   interval: 1,
                   getTitlesWidget: (value, meta) {
                     final i = value.toInt();
-                    if (i < 0 || i >= labels.length)
+                    if (i < 0 || i >= labels.length) {
                       return const SizedBox.shrink();
+                    }
                     return SideTitleWidget(
                       meta: meta,
                       child: SizedBox(
