@@ -55,6 +55,8 @@ class RoleSwitcher extends StatelessWidget {
     final store = context.watch<AppStore>();
     final phone = MediaQuery.sizeOf(context).width < 600;
     final techs = store.staff.where((s) => s.role == 'technician').toList();
+    final roleValue = ValueNotifier<AppRole?>(store.role);
+    final techValue = ValueNotifier<String?>(store.currentTech);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -79,7 +81,7 @@ class RoleSwitcher extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           DropdownButton2<AppRole>(
-            value: store.role,
+            valueListenable: roleValue,
             isDense: true,
             underline: const SizedBox.shrink(),
             style: const TextStyle(
@@ -108,8 +110,9 @@ class RoleSwitcher extends StatelessWidget {
                     ))
                 .toList(),
             items: AppRole.values
-                .map((r) => DropdownMenuItem(
+                .map((r) => DropdownItem<AppRole>(
                       value: r,
+                      height: 52,
                       child: Row(
                         children: [
                           Container(
@@ -151,6 +154,7 @@ class RoleSwitcher extends StatelessWidget {
                     ))
                 .toList(),
             onChanged: (v) {
+              roleValue.value = v;
               if (v != null) store.setRole(v);
             },
           ),
@@ -161,7 +165,7 @@ class RoleSwitcher extends StatelessWidget {
                 color: AppColors.border,
                 margin: const EdgeInsets.symmetric(horizontal: 6)),
             DropdownButton2<String>(
-              value: store.currentTech,
+              valueListenable: techValue,
               isDense: true,
               underline: const SizedBox.shrink(),
               style: const TextStyle(
@@ -188,8 +192,9 @@ class RoleSwitcher extends StatelessWidget {
                       ))
                   .toList(),
               items: techs
-                  .map((s) => DropdownMenuItem(
+                  .map((s) => DropdownItem<String>(
                         value: s.id,
+                        height: 52,
                         child: Row(
                           children: [
                             Container(
@@ -230,6 +235,7 @@ class RoleSwitcher extends StatelessWidget {
                       ))
                   .toList(),
               onChanged: (v) {
+                techValue.value = v;
                 if (v != null) store.setTech(v);
               },
             ),
