@@ -1,12 +1,15 @@
+import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import '../state/store.dart';
-import '../state/role.dart';
-import '../widgets/status_chip.dart';
-import '../widgets/job_form_dialog.dart';
+import 'package:lucide_icons_flutter/lucide_icons_flutter.dart';
+import 'package:provider/provider.dart';
 import '../data/models.dart';
+import '../state/role.dart';
+import '../state/store.dart';
 import '../theme.dart';
+import '../widgets/job_form_dialog.dart';
+import '../widgets/status_chip.dart';
 
 class JobsPage extends StatefulWidget {
   const JobsPage({super.key});
@@ -16,8 +19,16 @@ class JobsPage extends StatefulWidget {
 }
 
 class _JobsPageState extends State<JobsPage> {
+  final _searchController = TextEditingController();
   String _query = '';
   JobStatus? _filter;
+  String _sort = 'newest';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   String _money(int n) {
     final s = n.toString();
@@ -29,360 +40,611 @@ class _JobsPageState extends State<JobsPage> {
     return '\u20A6${buf.toString()}';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final store = context.watch<AppStore>();
-    var jobs = [...store.visibleJobs]
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    if (_query.isNotEmpty) {
-      final q = _query.toLowerCase();
-      jobs = jobs.where((j) {
-        final c = store.customerOf(j.customerId);
-        return j.id.toLowerCase().contains(q) ||
-            j.device.toLowerCase().contains(q) ||
-            j.imei.toLowerCase().contains(q) ||
-            (c?.name.toLowerCase().contains(q) ?? false) ||
-            (c?.phone.contains(q) ?? false);
-      }).toList();
-    }
-    if (_filter != null) {
-      jobs = jobs.where((j) => j.status == _filter).toList();
-    }
-
-    return LayoutBuilder(builder: (context, constraints) {
-      final narrow = constraints.maxWidth < 720;
-      return Padding(
-        padding: EdgeInsets.all(narrow ? 16 : 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (narrow) ...[
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text('Repair jobs',
-                        style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.4)),
-                  ),
-                  if (store.role != AppRole.technician)
-                    IconButton.filled(
-                      onPressed: () => showDialog(
-                          context: context,
-                          builder: (_) => const JobFormDialog()),
-                      icon: const Icon(Icons.add, size: 18),
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        padding: const EdgeInsets.all(10),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              const Text('Search, filter, and open any job',
-                  style:
-                      TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-            ] else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Repair jobs',
-                          style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4)),
-                      SizedBox(height: 4),
-                      Text('Search, filter, and open any job',
-                          style: TextStyle(
-                              color: AppColors.textSecondary, fontSize: 13)),
-                    ],
-                  ),
-                  const Spacer(),
-                  if (store.role != AppRole.technician)
-                    FilledButton.icon(
-                      onPressed: () => showDialog(
-                          context: context,
-                          builder: (_) => const JobFormDialog()),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('New Job'),
-                    ),
-                ],
-              ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: narrow
-                  ? Column(
-                      children: [
-                        TextField(
-                          decoration: const InputDecoration(
-                            prefixIcon: Icon(Icons.search,
-                                size: 18, color: AppColors.textMuted),
-                            hintText: 'Search job, customer, phone, IMEI',
-                          ),
-                          onChanged: (v) => setState(() => _query = v),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.bg,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<JobStatus?>(
-                              value: _filter,
-                              isExpanded: true,
-                              hint: const Text('All statuses',
-                                  style: TextStyle(fontSize: 13)),
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w500),
-                              items: [
-                                const DropdownMenuItem(
-                                    value: null, child: Text('All statuses')),
-                                ...JobStatus.values.map((s) => DropdownMenuItem(
-                                    value: s, child: Text(s.label))),
-                              ],
-                              onChanged: (v) => setState(() => _filter = v),
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.search,
-                                  size: 18, color: AppColors.textMuted),
-                              hintText:
-                                  'Search job no, customer, phone, or IMEI',
-                            ),
-                            onChanged: (v) => setState(() => _query = v),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.bg,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<JobStatus?>(
-                              value: _filter,
-                              hint: const Text('All statuses',
-                                  style: TextStyle(fontSize: 13)),
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w500),
-                              items: [
-                                const DropdownMenuItem(
-                                    value: null, child: Text('All statuses')),
-                                ...JobStatus.values.map((s) => DropdownMenuItem(
-                                    value: s, child: Text(s.label))),
-                              ],
-                              onChanged: (v) => setState(() => _filter = v),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: jobs.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.search_off,
-                              size: 40, color: AppColors.textMuted),
-                          const SizedBox(height: 8),
-                          Text('No jobs match your filter',
-                              style: TextStyle(color: AppColors.textSecondary)),
-                        ],
-                      ),
-                    )
-                  : Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child:
-                          narrow ? _cardList(store, jobs) : _table(store, jobs),
-                    ),
-            ),
-          ],
-        ),
-      );
-    });
+  String _ageLabel(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    final days = today.difference(day).inDays;
+    if (days <= 0) return 'Today';
+    if (days == 1) return 'Yesterday';
+    if (days < 7) return '${days}d ago';
+    if (days < 30) return '${(days / 7).floor()}w ago';
+    return '${(days / 30).floor()}mo ago';
   }
 
-  Widget _table(AppStore store, List<Job> jobs) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          decoration: const BoxDecoration(
-            color: AppColors.bg,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-          ),
-          child: Row(
-            children: const [
-              SizedBox(
-                  width: 90,
-                  child: Text('JOB',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textMuted,
-                          letterSpacing: 0.6))),
-              SizedBox(
-                  width: 140,
-                  child: Text('DEVICE',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textMuted,
-                          letterSpacing: 0.6))),
-              Expanded(
-                  child: Text('CUSTOMER',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textMuted,
-                          letterSpacing: 0.6))),
-              SizedBox(
-                  width: 150,
-                  child: Text('STATUS',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textMuted,
-                          letterSpacing: 0.6))),
-              SizedBox(
-                  width: 90,
-                  child: Text('AMOUNT',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textMuted,
-                          letterSpacing: 0.6))),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.separated(
-            itemCount: jobs.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final j = jobs[i];
-              final c = store.customerOf(j.customerId);
-              return InkWell(
-                onTap: () => context.go('/jobs/${j.id}'),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 90,
-                        child: Text(j.id,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 13)),
-                      ),
-                      SizedBox(
-                        width: 140,
-                        child: Text(j.device,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13)),
-                      ),
-                      Expanded(
-                        child: Text(
-                            '${c?.name ?? 'Unknown'}  \u2022  ${c?.phone ?? ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 13, color: AppColors.textSecondary)),
-                      ),
-                      SizedBox(width: 150, child: StatusChip(status: j.status)),
-                      SizedBox(
-                        width: 90,
-                        child: Text(
-                            store.canSeeMoney ? _money(j.finalPrice) : '\u2014',
-                            textAlign: TextAlign.right,
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w700)),
-                      ),
-                    ],
+  IconData _deviceIcon(String device) {
+    final d = device.toLowerCase();
+    if (d.contains('ipad') || d.contains('tablet')) return LucideIcons.tablet;
+    if (d.contains('macbook') || d.contains('laptop'))
+      return LucideIcons.laptop;
+    return LucideIcons.smartphone;
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return '?';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  (String, String, Color) _moneyInfo(Job j) {
+    if (j.status == JobStatus.received || j.status == JobStatus.diagnosing) {
+      return (_money(j.estimatedPrice), 'estimate', AppColors.textSecondary);
+    }
+    if (j.status == JobStatus.collected) {
+      return (_money(j.finalPrice), 'paid in full', AppColors.success);
+    }
+    if (j.balance > 0) {
+      return (_money(j.balance), 'balance left', AppColors.warning);
+    }
+    return (_money(j.finalPrice), 'paid', AppColors.success);
+  }
+
+  Widget _filterChip(
+      String label, int count, bool selected, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : AppColors.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                  color: selected ? AppColors.primary : AppColors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : AppColors.textSecondary,
                   ),
                 ),
-              );
-            },
+                const SizedBox(width: 7),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0x33FFFFFF) : AppColors.bg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? Colors.white : AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
 
-  Widget _cardList(AppStore store, List<Job> jobs) {
-    return ListView.separated(
-      itemCount: jobs.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, i) {
-        final j = jobs[i];
-        final c = store.customerOf(j.customerId);
-        return InkWell(
-          onTap: () => context.go('/jobs/${j.id}'),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+  Widget _headerLabel(String text, {bool right = false}) {
+    return Text(
+      text,
+      textAlign: right ? TextAlign.right : TextAlign.left,
+      style: const TextStyle(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w800,
+        color: AppColors.textMuted,
+        letterSpacing: 0.7,
+      ),
+    );
+  }
+
+  Widget _deviceBox(Job j) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Icon(_deviceIcon(j.device), size: 19, color: AppColors.primary),
+    );
+  }
+
+  Widget _wideRow(AppStore store, Job j, int index, bool showTech) {
+    final customer = store.customerOf(j.customerId);
+    final techName = store.techOf(j.assignedTo)?.name ?? 'Unassigned';
+    final (amount, moneyLabel, moneyColor) = _moneyInfo(j);
+    return InkWell(
+      key: ValueKey(j.id),
+      onTap: () => context.go('/jobs/${j.id}'),
+      hoverColor: AppColors.primarySoft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            _deviceBox(j),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 170,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(j.device,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 3),
+                  Text('${j.id} \u2022 ${_ageLabel(j.createdAt)}',
+                      style: const TextStyle(
+                          fontSize: 11.5, color: AppColors.textMuted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                      '${customer?.name ?? 'Unknown'} \u2022 ${customer?.phone ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  Text(j.fault,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12.5, color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+            if (showTech) ...[
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 130,
+                child: Row(
                   children: [
+                    CircleAvatar(
+                      radius: 14,
+                      backgroundColor: AppColors.primarySoft,
+                      child: Text(_initials(techName),
+                          style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary)),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text('${j.id}  \u2022  ${j.device}',
+                      child: Text(techName.split(' ').first,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 13)),
+                              fontSize: 12.5, color: AppColors.textSecondary)),
                     ),
-                    if (store.canSeeMoney)
-                      Text(_money(j.finalPrice),
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 13)),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text('${c?.name ?? 'Unknown'}  \u2022  ${c?.phone ?? ''}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary)),
-                const SizedBox(height: 8),
-                StatusChip(status: j.status),
-              ],
+              ),
+            ],
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 150,
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: StatusChip(status: j.status)),
             ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 130,
+              child: store.canSeeMoney
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(amount,
+                            style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: moneyColor)),
+                        const SizedBox(height: 3),
+                        Text(moneyLabel,
+                            style: const TextStyle(
+                                fontSize: 11, color: AppColors.textMuted)),
+                      ],
+                    )
+                  : Text(_ageLabel(j.createdAt),
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                          fontSize: 12.5, color: AppColors.textSecondary)),
+            ),
+            const SizedBox(width: 8),
+            const Icon(LucideIcons.chevronRight,
+                size: 18, color: AppColors.textMuted),
+          ],
+        ),
+      ),
+    )
+        .animate(delay: (index.clamp(0, 8) * 45).ms)
+        .fadeIn(duration: 260.ms)
+        .slideY(begin: 0.08, end: 0, duration: 260.ms, curve: Curves.easeOut);
+  }
+
+  Widget _narrowRow(AppStore store, Job j, int index) {
+    final customer = store.customerOf(j.customerId);
+    final techName = store.techOf(j.assignedTo)?.name ?? 'Unassigned';
+    final (amount, _, moneyColor) = _moneyInfo(j);
+    return InkWell(
+      key: ValueKey(j.id),
+      onTap: () => context.go('/jobs/${j.id}'),
+      hoverColor: AppColors.primarySoft,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _deviceBox(j),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(j.device,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.w700)),
+                      ),
+                      if (store.canSeeMoney)
+                        Text(amount,
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: moneyColor)),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text('${customer?.name ?? 'Unknown'} \u2022 ${j.fault}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12.5, color: AppColors.textSecondary)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      StatusChip(status: j.status),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                            '${techName.split(' ').first} \u2022 ${_ageLabel(j.createdAt)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 11.5, color: AppColors.textMuted)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(LucideIcons.chevronRight,
+                size: 18, color: AppColors.textMuted),
+          ],
+        ),
+      ),
+    )
+        .animate(delay: (index.clamp(0, 8) * 45).ms)
+        .fadeIn(duration: 260.ms)
+        .slideY(begin: 0.08, end: 0, duration: 260.ms, curve: Curves.easeOut);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<AppStore>();
+    final all = [...store.visibleJobs];
+    final active = all.where((j) => j.status != JobStatus.collected).length;
+    final ready = all.where((j) => j.status == JobStatus.ready).length;
+    final effectiveSort =
+        (_sort == 'balance' && !store.canSeeMoney) ? 'newest' : _sort;
+
+    var jobs = all.where((j) {
+      if (_filter != null && j.status != _filter) return false;
+      if (_query.isEmpty) return true;
+      final q = _query.toLowerCase();
+      final customer = store.customerOf(j.customerId);
+      final techName = store.techOf(j.assignedTo)?.name ?? '';
+      return j.id.toLowerCase().contains(q) ||
+          j.device.toLowerCase().contains(q) ||
+          j.imei.toLowerCase().contains(q) ||
+          j.fault.toLowerCase().contains(q) ||
+          j.status.label.toLowerCase().contains(q) ||
+          techName.toLowerCase().contains(q) ||
+          (customer?.name.toLowerCase().contains(q) ?? false) ||
+          (customer?.phone.contains(q) ?? false);
+    }).toList();
+
+    jobs.sort((a, b) {
+      switch (effectiveSort) {
+        case 'oldest':
+          return a.createdAt.compareTo(b.createdAt);
+        case 'device':
+          return a.device.toLowerCase().compareTo(b.device.toLowerCase());
+        case 'balance':
+          return b.balance.compareTo(a.balance);
+        default:
+          return b.createdAt.compareTo(a.createdAt);
+      }
+    });
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 720;
+        final showTech = constraints.maxWidth >= 960;
+        final pad = narrow ? 16.0 : 28.0;
+
+        final searchField = TextField(
+          controller: _searchController,
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(LucideIcons.search,
+                size: 18, color: AppColors.textMuted),
+            hintText: 'Search job, customer, phone, device, fault, IMEI',
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                    icon: const Icon(LucideIcons.x,
+                        size: 17, color: AppColors.textMuted),
+                  ),
+          ),
+        );
+
+        final sortDropdown = DropdownButton2<String>(
+          value: effectiveSort,
+          isExpanded: true,
+          underline: const SizedBox.shrink(),
+          style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary),
+          items: [
+            const DropdownMenuItem(
+                value: 'newest', child: Text('Newest first')),
+            const DropdownMenuItem(
+                value: 'oldest', child: Text('Oldest first')),
+            const DropdownMenuItem(value: 'device', child: Text('Device A-Z')),
+            if (store.canSeeMoney)
+              const DropdownMenuItem(
+                  value: 'balance', child: Text('Highest balance')),
+          ],
+          onChanged: (v) {
+            if (v != null) setState(() => _sort = v);
+          },
+          buttonStyleData: ButtonStyleData(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: AppColors.bg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+          ),
+          iconStyleData: const IconStyleData(
+            icon: Icon(LucideIcons.chevronDown,
+                size: 16, color: AppColors.textSecondary),
+          ),
+          dropdownStyleData: DropdownStyleData(
+            maxHeight: 260,
+            offset: const Offset(0, -6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+          ),
+          menuItemStyleData: const MenuItemStyleData(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+          ),
+        );
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(pad, 20, pad, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Repair jobs',
+                            style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5)),
+                        const SizedBox(height: 4),
+                        Text(
+                            '${all.length} jobs \u2022 $active active \u2022 $ready ready for collection',
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                  if (store.role != AppRole.technician)
+                    FilledButton.icon(
+                      onPressed: () => showDialog(
+                        context: context,
+                        builder: (_) => const JobFormDialog(),
+                      ),
+                      icon: const Icon(LucideIcons.plus, size: 17),
+                      label: const Text('New Job'),
+                    ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 300.ms)
+                  .slideY(begin: 0.06, end: 0, duration: 300.ms),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: narrow
+                    ? Column(children: [
+                        searchField,
+                        const SizedBox(height: 10),
+                        sortDropdown
+                      ])
+                    : Row(children: [
+                        Expanded(child: searchField),
+                        const SizedBox(width: 12),
+                        SizedBox(width: 200, child: sortDropdown)
+                      ]),
+              )
+                  .animate(delay: 60.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(begin: 0.06, end: 0, duration: 300.ms),
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _filterChip('All jobs', all.length, _filter == null,
+                        () => setState(() => _filter = null)),
+                    for (final status in JobStatus.values)
+                      _filterChip(
+                        status.label,
+                        all.where((j) => j.status == status).length,
+                        _filter == status,
+                        () => setState(() => _filter = status),
+                      ),
+                  ],
+                ),
+              ).animate(delay: 100.ms).fadeIn(duration: 300.ms),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: jobs.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(LucideIcons.search,
+                                  size: 36, color: AppColors.textMuted),
+                              const SizedBox(height: 10),
+                              const Text('No jobs match your search',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 4),
+                              const Text(
+                                  'Try another name, phone, device, or status.',
+                                  style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.textSecondary)),
+                              const SizedBox(height: 12),
+                              TextButton(
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _query = '';
+                                    _filter = null;
+                                  });
+                                },
+                                child: const Text('Clear search and filters'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Column(
+                          children: [
+                            if (!narrow)
+                              Container(
+                                color: AppColors.bg,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 10),
+                                child: Row(
+                                  children: [
+                                    const SizedBox(width: 40),
+                                    const SizedBox(width: 12),
+                                    SizedBox(
+                                        width: 170,
+                                        child: _headerLabel('DEVICE')),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                        child:
+                                            _headerLabel('CUSTOMER AND FAULT')),
+                                    if (showTech) ...[
+                                      const SizedBox(width: 12),
+                                      SizedBox(
+                                          width: 130,
+                                          child: _headerLabel('TECHNICIAN')),
+                                    ],
+                                    const SizedBox(width: 12),
+                                    SizedBox(
+                                        width: 150,
+                                        child: _headerLabel('STATUS')),
+                                    const SizedBox(width: 12),
+                                    SizedBox(
+                                      width: 130,
+                                      child: _headerLabel(
+                                          store.canSeeMoney
+                                              ? 'MONEY'
+                                              : 'RECEIVED',
+                                          right: true),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const SizedBox(width: 24),
+                                  ],
+                                ),
+                              ),
+                            Expanded(
+                              child: ListView.separated(
+                                itemCount: jobs.length,
+                                separatorBuilder: (_, __) => const Divider(
+                                    height: 1, indent: 16, endIndent: 16),
+                                itemBuilder: (context, i) {
+                                  final j = jobs[i];
+                                  return narrow
+                                      ? _narrowRow(store, j, i)
+                                      : _wideRow(store, j, i, showTech);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                )
+                    .animate(delay: 140.ms)
+                    .fadeIn(duration: 320.ms)
+                    .slideY(begin: 0.05, end: 0, duration: 320.ms),
+              ),
+            ],
           ),
         );
       },
