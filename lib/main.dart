@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import 'state/store.dart';
-import 'state/role.dart';
-import 'widgets/role_switcher.dart';
-import 'theme.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
+import 'package:toastification/toastification.dart';
+import 'data/models.dart';
 import 'pages/dashboard_page.dart';
-import 'pages/jobs_page.dart';
 import 'pages/job_detail_page.dart';
+import 'pages/jobs_page.dart';
 import 'pages/payments_page.dart';
+import 'state/role.dart';
+import 'state/store.dart';
+import 'theme.dart';
+import 'widgets/role_switcher.dart';
 
 void main() {
   runApp(
@@ -43,11 +47,13 @@ class RepairOSApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'RepairOS',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      routerConfig: _router,
+    return ToastificationWrapper(
+      child: MaterialApp.router(
+        title: 'RepairOS',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        routerConfig: _router,
+      ),
     );
   }
 }
@@ -56,8 +62,8 @@ class _NavItem {
   final String path;
   final String label;
   final IconData icon;
-  final IconData activeIcon;
-  const _NavItem(this.path, this.label, this.icon, this.activeIcon);
+  final int? badge;
+  const _NavItem(this.path, this.label, this.icon, [this.badge]);
 }
 
 class AppShell extends StatelessWidget {
@@ -82,25 +88,41 @@ class AppShell extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final desktop = width >= AppBreakpoints.desktop;
     final phone = width < AppBreakpoints.phone;
+    final activeJobs =
+        store.jobs.where((j) => j.status != JobStatus.collected).length;
 
     final nav = <_NavItem>[
-      const _NavItem('/', 'Dashboard', Icons.space_dashboard_outlined,
-          Icons.space_dashboard),
-      const _NavItem('/jobs', 'Jobs', Icons.list_alt_outlined, Icons.list_alt),
+      const _NavItem('/', 'Dashboard', LucideIcons.layoutDashboard),
+      _NavItem('/jobs', 'Jobs', LucideIcons.clipboardList, activeJobs),
       if (store.role != AppRole.technician)
-        const _NavItem(
-            '/payments', 'Payments', Icons.payments_outlined, Icons.payments),
+        _NavItem(
+            '/payments', 'Payments', LucideIcons.wallet, store.payments.length),
     ];
 
     if (!store.loaded) {
-      return const Scaffold(
+      return Scaffold(
+        backgroundColor: AppColors.bg,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Loading RepairOS...',
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(LucideIcons.wrench,
+                    color: Colors.white, size: 26),
+              )
+                  .animate()
+                  .fadeIn(duration: 350.ms)
+                  .slideY(begin: 0.12, end: 0, duration: 350.ms),
+              const SizedBox(height: 18),
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              const Text('Loading RepairOS...',
                   style: TextStyle(color: AppColors.textSecondary)),
             ],
           ),
@@ -111,17 +133,26 @@ class AppShell extends StatelessWidget {
     final content = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1240),
-        child: child,
+        child: KeyedSubtree(
+          key: ValueKey(location),
+          child: child
+              .animate()
+              .fadeIn(duration: 280.ms)
+              .slideY(begin: 0.015, end: 0, duration: 280.ms),
+        ),
       ),
     );
 
     Future<void> reset() async {
       await store.resetDemo();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Demo data reset')),
-        );
-      }
+      if (!context.mounted) return;
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        style: ToastificationStyle.flat,
+        title: const Text('Demo data reset'),
+        autoCloseDuration: const Duration(seconds: 3),
+      );
     }
 
     final topBar = Container(
@@ -141,7 +172,7 @@ class AppShell extends StatelessWidget {
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(10)),
               child:
-                  const Icon(Icons.build_circle, color: Colors.white, size: 20),
+                  const Icon(LucideIcons.wrench, color: Colors.white, size: 18),
             ),
             const SizedBox(width: 10),
           ],
@@ -157,11 +188,12 @@ class AppShell extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3),
+                      letterSpacing: -0.3,
+                      color: AppColors.textPrimary),
                 ),
                 if (!phone)
                   Text(
-                    'FixPoint Phone Repairs  •  ${store.role.label}',
+                    'FixPoint Phone Repairs  \u2022  ${store.role.label}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -173,14 +205,14 @@ class AppShell extends StatelessWidget {
           if (phone)
             IconButton(
               onPressed: reset,
-              icon: const Icon(Icons.refresh,
+              icon: const Icon(LucideIcons.rotateCcw,
                   size: 19, color: AppColors.textSecondary),
               tooltip: 'Reset demo',
             )
           else
             OutlinedButton.icon(
               onPressed: reset,
-              icon: const Icon(Icons.refresh, size: 16),
+              icon: const Icon(LucideIcons.rotateCcw, size: 16),
               label: const Text('Reset demo'),
             ),
           SizedBox(width: phone ? 2 : 10),
@@ -215,7 +247,9 @@ class AppShell extends StatelessWidget {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Container(
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOut,
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 16, vertical: 4),
                                   decoration: BoxDecoration(
@@ -224,7 +258,7 @@ class AppShell extends StatelessWidget {
                                         : Colors.transparent,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
-                                  child: Icon(sel ? item.activeIcon : item.icon,
+                                  child: Icon(item.icon,
                                       size: 21,
                                       color: sel
                                           ? AppColors.primary
@@ -275,8 +309,8 @@ class AppShell extends StatelessWidget {
                         decoration: BoxDecoration(
                             color: AppColors.primary,
                             borderRadius: BorderRadius.circular(11)),
-                        child: const Icon(Icons.build_circle,
-                            color: Colors.white, size: 22),
+                        child: const Icon(LucideIcons.wrench,
+                            color: Colors.white, size: 20),
                       ),
                       const SizedBox(width: 11),
                       const Expanded(
@@ -319,7 +353,9 @@ class AppShell extends StatelessWidget {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => context.go(item.path),
-                      child: Container(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 13, vertical: 12),
                         decoration: BoxDecoration(
@@ -328,20 +364,38 @@ class AppShell extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            Icon(sel ? item.activeIcon : item.icon,
+                            Icon(item.icon,
                                 size: 19,
                                 color: sel
                                     ? Colors.white
                                     : const Color(0xFFB9C9E2)),
                             const SizedBox(width: 11),
-                            Text(item.label,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Text(item.label,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: sel
+                                        ? Colors.white
+                                        : const Color(0xFFD6E1F2),
+                                  )),
+                            ),
+                            if (item.badge != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
                                   color: sel
-                                      ? Colors.white
-                                      : const Color(0xFFD6E1F2),
-                                )),
+                                      ? Colors.white.withValues(alpha: 0.2)
+                                      : AppColors.navySoft,
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text('${item.badge}',
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800)),
+                              ),
                           ],
                         ),
                       ),
@@ -362,7 +416,7 @@ class AppShell extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.info_outline,
+                          Icon(LucideIcons.info,
                               size: 15, color: Color(0xFF9DB2D1)),
                           SizedBox(width: 7),
                           Text('Portfolio demo',
