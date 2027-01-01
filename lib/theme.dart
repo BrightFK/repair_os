@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   static const bg = Color(0xFF0C1B33);
@@ -50,6 +51,7 @@ ThemeData buildTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
+    fontFamily: GoogleFonts.inter().fontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
     textTheme: const TextTheme(
