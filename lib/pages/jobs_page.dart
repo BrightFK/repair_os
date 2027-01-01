@@ -2,7 +2,7 @@ import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons_flutter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../data/models.dart';
 import '../state/role.dart';
@@ -23,11 +23,23 @@ class _JobsPageState extends State<JobsPage> {
   String _query = '';
   JobStatus? _filter;
   String _sort = 'newest';
+  final _sortNotifier = ValueNotifier<String?>('newest');
 
   @override
   void dispose() {
     _searchController.dispose();
+    _sortNotifier.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = context.read<AppStore>();
+    if (!store.canSeeMoney && _sort == 'balance') {
+      _sort = 'newest';
+      _sortNotifier.value = 'newest';
+    }
   }
 
   String _money(int n) {
@@ -54,9 +66,12 @@ class _JobsPageState extends State<JobsPage> {
 
   IconData _deviceIcon(String device) {
     final d = device.toLowerCase();
-    if (d.contains('ipad') || d.contains('tablet')) return LucideIcons.tablet;
-    if (d.contains('macbook') || d.contains('laptop'))
+    if (d.contains('ipad') || d.contains('tablet')) {
+      return LucideIcons.tablet;
+    }
+    if (d.contains('macbook') || d.contains('laptop')) {
       return LucideIcons.laptop;
+    }
     return LucideIcons.smartphone;
   }
 
@@ -416,7 +431,7 @@ class _JobsPageState extends State<JobsPage> {
         );
 
         final sortDropdown = DropdownButton2<String>(
-          value: effectiveSort,
+          valueListenable: _sortNotifier,
           isExpanded: true,
           underline: const SizedBox.shrink(),
           style: const TextStyle(
@@ -424,17 +439,17 @@ class _JobsPageState extends State<JobsPage> {
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary),
           items: [
-            const DropdownMenuItem(
-                value: 'newest', child: Text('Newest first')),
-            const DropdownMenuItem(
-                value: 'oldest', child: Text('Oldest first')),
-            const DropdownMenuItem(value: 'device', child: Text('Device A-Z')),
+            const DropdownItem(value: 'newest', child: Text('Newest first')),
+            const DropdownItem(value: 'oldest', child: Text('Oldest first')),
+            const DropdownItem(value: 'device', child: Text('Device A-Z')),
             if (store.canSeeMoney)
-              const DropdownMenuItem(
+              const DropdownItem(
                   value: 'balance', child: Text('Highest balance')),
           ],
           onChanged: (v) {
-            if (v != null) setState(() => _sort = v);
+            if (v == null) return;
+            _sortNotifier.value = v;
+            setState(() => _sort = v);
           },
           buttonStyleData: ButtonStyleData(
             height: 48,
