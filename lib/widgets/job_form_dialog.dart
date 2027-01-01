@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/store.dart';
 import '../theme.dart';
@@ -42,7 +42,8 @@ class _JobFormDialogState extends State<JobFormDialog> {
                 children: [
                   const Expanded(
                     child: Text('New Job',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w700)),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
@@ -60,37 +61,86 @@ class _JobFormDialogState extends State<JobFormDialog> {
                   child: Column(
                     children: [
                       Row(children: [
-                        Expanded(child: TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Customer name'), validator: _req)),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _name,
+                                decoration: const InputDecoration(
+                                    labelText: 'Customer name'),
+                                validator: _req)),
                         const SizedBox(width: 12),
-                        Expanded(child: TextFormField(controller: _phone, decoration: const InputDecoration(labelText: 'Phone'), validator: _req)),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _phone,
+                                decoration:
+                                    const InputDecoration(labelText: 'Phone'),
+                                validator: _req)),
                       ]),
                       const SizedBox(height: 12),
                       Row(children: [
-                        Expanded(child: TextFormField(controller: _device, decoration: const InputDecoration(labelText: 'Device (brand + model)'), validator: _req)),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _device,
+                                decoration: const InputDecoration(
+                                    labelText: 'Device (brand + model)'),
+                                validator: _req)),
                         const SizedBox(width: 12),
-                        Expanded(child: TextFormField(controller: _imei, decoration: const InputDecoration(labelText: 'IMEI / serial'), validator: _req)),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _imei,
+                                decoration: const InputDecoration(
+                                    labelText: 'IMEI / serial'),
+                                validator: _req)),
                       ]),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _fault, decoration: const InputDecoration(labelText: 'Reported fault'), validator: _req),
+                      TextFormField(
+                          controller: _fault,
+                          decoration: const InputDecoration(
+                              labelText: 'Reported fault'),
+                          validator: _req),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _condition, decoration: const InputDecoration(labelText: 'Condition on receipt'), validator: _req),
+                      TextFormField(
+                          controller: _condition,
+                          decoration: const InputDecoration(
+                              labelText: 'Condition on receipt'),
+                          validator: _req),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _accessories, decoration: const InputDecoration(labelText: 'Accessories received'), validator: _req),
+                      TextFormField(
+                          controller: _accessories,
+                          decoration: const InputDecoration(
+                              labelText: 'Accessories received'),
+                          validator: _req),
                       const SizedBox(height: 12),
                       Row(children: [
-                        Expanded(child: TextFormField(controller: _pin, decoration: const InputDecoration(labelText: 'Phone PIN (for testing)'), validator: _req)),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _pin,
+                                decoration: const InputDecoration(
+                                    labelText: 'Phone PIN (for testing)'),
+                                validator: _req)),
                         const SizedBox(width: 12),
-                        Expanded(child: TextFormField(controller: _estimate, decoration: const InputDecoration(labelText: 'Estimated price (\u20A6)'), keyboardType: TextInputType.number)),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _estimate,
+                                decoration: const InputDecoration(
+                                    labelText: 'Estimated price (\u20A6)'),
+                                keyboardType: TextInputType.number)),
                         const SizedBox(width: 12),
-                        Expanded(child: TextFormField(controller: _deposit, decoration: const InputDecoration(labelText: 'Deposit (\u20A6)'), keyboardType: TextInputType.number)),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _deposit,
+                                decoration: const InputDecoration(
+                                    labelText: 'Deposit (\u20A6)'),
+                                keyboardType: TextInputType.number)),
                       ]),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: _tech,
-                        decoration: const InputDecoration(labelText: 'Assign to technician'),
+                        decoration: const InputDecoration(
+                            labelText: 'Assign to technician'),
                         items: store.staff
                             .where((s) => s.role == 'technician')
-                            .map((s) => DropdownMenuItem(value: s.id, child: Text(s.name)))
+                            .map((s) => DropdownMenuItem(
+                                value: s.id, child: Text(s.name)))
                             .toList(),
                         onChanged: (v) => setState(() => _tech = v ?? 'TECH-1'),
                       ),
@@ -105,7 +155,9 @@ class _JobFormDialogState extends State<JobFormDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel')),
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: () async {
@@ -136,5 +188,6 @@ class _JobFormDialogState extends State<JobFormDialog> {
     );
   }
 
-  String? _req(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
+  String? _req(String? v) =>
+      (v == null || v.trim().isEmpty) ? 'Required' : null;
 }
