@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'state/store.dart';
@@ -19,161 +19,237 @@ void main() {
   );
 }
 
+final _router = GoRouter(
+  initialLocation: '/',
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) => AppShell(child: child),
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => const DashboardPage()),
+        GoRoute(path: '/jobs', builder: (_, __) => const JobsPage()),
+        GoRoute(
+          path: '/jobs/:id',
+          builder: (_, state) =>
+              JobDetailPage(jobId: state.pathParameters['id']!),
+        ),
+        GoRoute(path: '/payments', builder: (_, __) => const PaymentsPage()),
+      ],
+    ),
+  ],
+);
+
 class RepairOSApp extends StatelessWidget {
   const RepairOSApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final router = GoRouter(
-      initialLocation: '/',
-      routes: [
-        ShellRoute(
-          builder: (context, state, child) => AppShell(child: child),
-          routes: [
-            GoRoute(path: '/', builder: (_, __) => const DashboardPage()),
-            GoRoute(path: '/jobs', builder: (_, __) => const JobsPage()),
-            GoRoute(
-              path: '/jobs/:id',
-              builder: (_, state) => JobDetailPage(jobId: state.pathParameters['id']!),
-            ),
-            GoRoute(path: '/payments', builder: (_, __) => const PaymentsPage()),
-          ],
-        ),
-      ],
-    );
-
     return MaterialApp.router(
       title: 'RepairOS',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      routerConfig: router,
+      routerConfig: _router,
     );
   }
+}
+
+class _NavItem {
+  final String path;
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+  const _NavItem(this.path, this.label, this.icon, this.activeIcon);
 }
 
 class AppShell extends StatelessWidget {
   final Widget child;
   const AppShell({super.key, required this.child});
 
+  bool _selected(String location, String path) =>
+      path == '/' ? location == '/' : location.startsWith(path);
+
+  String _title(String location) {
+    if (location == '/') return 'Dashboard';
+    if (location.startsWith('/jobs/')) return 'Job details';
+    if (location.startsWith('/jobs')) return 'Jobs';
+    if (location.startsWith('/payments')) return 'Payments';
+    return 'RepairOS';
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
     final location = GoRouterState.of(context).uri.path;
-    final width = MediaQuery.of(context).size.width;
-    final isWide = width >= 900;
-    final compactTopBar = width < 520;
+    final width = MediaQuery.sizeOf(context).width;
+    final desktop = width >= AppBreakpoints.desktop;
+    final phone = width < AppBreakpoints.phone;
 
-    final navItems = [
-      _NavItem('/', 'Dashboard', Icons.space_dashboard_outlined, Icons.space_dashboard),
-      _NavItem('/jobs', 'Jobs', Icons.list_alt_outlined, Icons.list_alt),
+    final nav = <_NavItem>[
+      const _NavItem('/', 'Dashboard', Icons.space_dashboard_outlined,
+          Icons.space_dashboard),
+      const _NavItem('/jobs', 'Jobs', Icons.list_alt_outlined, Icons.list_alt),
       if (store.role != AppRole.technician)
-        _NavItem('/payments', 'Payments', Icons.payments_outlined, Icons.payments),
+        const _NavItem(
+            '/payments', 'Payments', Icons.payments_outlined, Icons.payments),
     ];
 
-    Widget buildTopBar({required bool compact}) {
-      return Container(
-        height: 64,
-        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 24),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(bottom: BorderSide(color: AppColors.border)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Icon(Icons.build_circle, color: Colors.white, size: 20),
-            ),
-            if (!compact) ...[
-              const SizedBox(width: 10),
-              const Text('RepairOS',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+    if (!store.loaded) {
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Loading RepairOS...',
+                  style: TextStyle(color: AppColors.textSecondary)),
             ],
-            const Spacer(),
-            if (compact)
-              IconButton(
-                onPressed: () async {
-                  await store.resetDemo();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Demo data reset')),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.refresh, size: 18, color: AppColors.textSecondary),
-                tooltip: 'Reset demo',
-                style: IconButton.styleFrom(
-                  padding: const EdgeInsets.all(8),
-                  minimumSize: const Size(36, 36),
-                ),
-              )
-            else
-              TextButton.icon(
-                onPressed: () async {
-                  await store.resetDemo();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Demo data reset')),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('Reset demo'),
-              ),
-            SizedBox(width: compact ? 4 : 8),
-            const RoleSwitcher(),
-          ],
+          ),
         ),
       );
     }
 
-    if (!isWide) {
+    final content = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1240),
+        child: child,
+      ),
+    );
+
+    Future<void> reset() async {
+      await store.resetDemo();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Demo data reset')),
+        );
+      }
+    }
+
+    final topBar = Container(
+      height: 64,
+      padding: EdgeInsets.symmetric(horizontal: phone ? 14 : 24),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          if (!desktop) ...[
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(10)),
+              child:
+                  const Icon(Icons.build_circle, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  desktop ? _title(location) : 'RepairOS',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3),
+                ),
+                if (!phone)
+                  Text(
+                    'FixPoint Phone Repairs  •  ${store.role.label}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 11.5, color: AppColors.textMuted),
+                  ),
+              ],
+            ),
+          ),
+          if (phone)
+            IconButton(
+              onPressed: reset,
+              icon: const Icon(Icons.refresh,
+                  size: 19, color: AppColors.textSecondary),
+              tooltip: 'Reset demo',
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: reset,
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Reset demo'),
+            ),
+          SizedBox(width: phone ? 2 : 10),
+          const RoleSwitcher(),
+        ],
+      ),
+    );
+
+    if (!desktop) {
       return Scaffold(
         backgroundColor: AppColors.bg,
-        body: Column(
-          children: [
-            buildTopBar(compact: compactTopBar),
-            Expanded(child: child),
-            Container(
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
-              child: Row(
-                children: navItems.map((item) {
-                  final selected = _isSelected(location, item.path);
-                  return Expanded(
-                    child: InkWell(
-                      onTap: () => context.go(item.path),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(selected ? item.activeIcon : item.icon,
-                                size: 22,
-                                color: selected ? AppColors.primary : AppColors.textMuted),
-                            const SizedBox(height: 4),
-                            Text(item.label,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: selected ? AppColors.primary : AppColors.textMuted,
-                                )),
-                          ],
+        body: SafeArea(
+          child: Column(
+            children: [
+              topBar,
+              Expanded(child: content),
+              Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Row(
+                    children: nav.map((item) {
+                      final sel = _selected(location, item.path);
+                      return Expanded(
+                        child: InkWell(
+                          onTap: () => context.go(item.path),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: sel
+                                        ? AppColors.primarySoft
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Icon(sel ? item.activeIcon : item.icon,
+                                      size: 21,
+                                      color: sel
+                                          ? AppColors.primary
+                                          : AppColors.textMuted),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(item.label,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: sel
+                                          ? AppColors.primary
+                                          : AppColors.textMuted,
+                                    )),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -183,106 +259,137 @@ class AppShell extends StatelessWidget {
       body: Row(
         children: [
           Container(
-            width: 240,
-            color: AppColors.surface,
+            width: 248,
+            color: AppColors.navy,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  height: 64,
+                const SizedBox(height: 22),
+                Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: AppColors.border)),
-                  ),
                   child: Row(
                     children: [
                       Container(
-                        width: 32,
-                        height: 32,
+                        width: 38,
+                        height: 38,
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: const Icon(Icons.build_circle, color: Colors.white, size: 18),
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(11)),
+                        child: const Icon(Icons.build_circle,
+                            color: Colors.white, size: 22),
                       ),
-                      const SizedBox(width: 10),
-                      const Text('RepairOS',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                      const SizedBox(width: 11),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('RepairOS',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.3)),
+                            Text('FixPoint Phone Repairs',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    color: Color(0xFF9DB2D1), fontSize: 11)),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 30),
                 const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  padding: EdgeInsets.symmetric(horizontal: 20),
                   child: Text('MENU',
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted, letterSpacing: 1)),
+                      style: TextStyle(
+                          color: Color(0xFF7E93B5),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2)),
                 ),
-                ...navItems.map((item) {
-                  final selected = _isSelected(location, item.path);
+                const SizedBox(height: 10),
+                ...nav.map((item) {
+                  final sel = _selected(location, item.path);
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       onTap: () => context.go(item.path),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 13, vertical: 12),
                         decoration: BoxDecoration(
-                          color: selected ? AppColors.primarySoft : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
+                          color: sel ? AppColors.primary : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
-                            Icon(selected ? item.activeIcon : item.icon,
-                                size: 18,
-                                color: selected ? AppColors.primary : AppColors.textSecondary),
-                            const SizedBox(width: 10),
+                            Icon(sel ? item.activeIcon : item.icon,
+                                size: 19,
+                                color: sel
+                                    ? Colors.white
+                                    : const Color(0xFFB9C9E2)),
+                            const SizedBox(width: 11),
                             Text(item.label,
                                 style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: sel
+                                      ? Colors.white
+                                      : const Color(0xFFD6E1F2),
                                 )),
                           ],
                         ),
                       ),
                     ),
                   );
-                }).toList(),
+                }),
                 const Spacer(),
                 Container(
-                  margin: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.all(16),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.bg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
+                    color: AppColors.navySoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF243A5F)),
                   ),
-                  child: Column(
+                  child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        children: const [
-                          Icon(Icons.info_outline, size: 14, color: AppColors.textSecondary),
-                          SizedBox(width: 6),
+                        children: [
+                          Icon(Icons.info_outline,
+                              size: 15, color: Color(0xFF9DB2D1)),
+                          SizedBox(width: 7),
                           Text('Portfolio demo',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700)),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      const Text('Data is seeded locally. No backend.',
-                          style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.4)),
+                      SizedBox(height: 7),
+                      Text(
+                          'Seeded local data. Switch roles above to see permissions change.',
+                          style: TextStyle(
+                              color: Color(0xFF9DB2D1),
+                              fontSize: 11.5,
+                              height: 1.45)),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const VerticalDivider(width: 1, color: AppColors.border),
           Expanded(
             child: Column(
               children: [
-                buildTopBar(compact: false),
-                Expanded(child: child),
+                topBar,
+                Expanded(child: content),
               ],
             ),
           ),
@@ -290,17 +397,4 @@ class AppShell extends StatelessWidget {
       ),
     );
   }
-
-  bool _isSelected(String location, String path) {
-    if (path == '/') return location == '/';
-    return location.startsWith(path);
-  }
-}
-
-class _NavItem {
-  final String path;
-  final String label;
-  final IconData icon;
-  final IconData activeIcon;
-  _NavItem(this.path, this.label, this.icon, this.activeIcon);
 }
