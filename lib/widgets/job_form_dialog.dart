@@ -27,6 +27,7 @@ class _JobFormDialogState extends State<JobFormDialog> {
   final _estimate = TextEditingController(text: '15000');
   final _deposit = TextEditingController(text: '0');
   String _tech = 'TECH-1';
+  String _depositMethod = 'cash';
   bool _saving = false;
 
   @override
@@ -200,6 +201,7 @@ class _JobFormDialogState extends State<JobFormDialog> {
         estimatedPrice: int.tryParse(_estimate.text.trim()) ?? 0,
         deposit: int.tryParse(_deposit.text.trim()) ?? 0,
         assignedTo: techId,
+        depositMethod: _depositMethod,
       );
       toastification.show(
         type: ToastificationType.success,
@@ -354,6 +356,31 @@ class _JobFormDialogState extends State<JobFormDialog> {
                                   FilteringTextInputFormatter.digitsOnly
                                 ]),
                             narrow,
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            initialValue: _depositMethod,
+                            isExpanded: true,
+                            icon: const Icon(LucideIcons.chevronDown,
+                                size: 18, color: AppColors.textSecondary),
+                            dropdownColor: AppColors.surface,
+                            borderRadius: BorderRadius.circular(14),
+                            style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary),
+                            decoration: _decoration(
+                                'Deposit method', LucideIcons.wallet),
+                            items: const [
+                              DropdownMenuItem(
+                                  value: 'cash', child: Text('Cash')),
+                              DropdownMenuItem(
+                                  value: 'transfer', child: Text('Transfer')),
+                              DropdownMenuItem(
+                                  value: 'pos', child: Text('POS')),
+                            ],
+                            onChanged: (v) => setState(
+                                () => _depositMethod = v ?? 'cash'),
                           ),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(

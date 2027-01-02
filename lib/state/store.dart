@@ -139,10 +139,34 @@ class AppStore extends ChangeNotifier {
   Future<void> advanceStatus(String jobId) async {
     final idx = jobs.indexWhere((j) => j.id == jobId);
     if (idx < 0) return;
-    final job = jobs[idx];
-    final next = job.status.next;
+    final next = jobs[idx].status.next;
     if (next == null) return;
-    jobs[idx] = job.copyWith(status: next);
+    await setStatus(jobId, next);
+  }
+
+  Future<void> setStatus(String jobId, JobStatus status) async {
+    final idx = jobs.indexWhere((j) => j.id == jobId);
+    if (idx < 0) return;
+    jobs[idx] = jobs[idx].copyWith(status: status);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> updateJobDetails(
+    String jobId, {
+    required int finalPrice,
+    required String? partName,
+    required String notes,
+  }) async {
+    final idx = jobs.indexWhere((j) => j.id == jobId);
+    if (idx < 0) return;
+    final job = jobs[idx];
+    final safeFinal = finalPrice < job.deposit ? job.deposit : finalPrice;
+    jobs[idx] = job.copyWith(
+      finalPrice: safeFinal,
+      partName: partName,
+      notes: notes,
+    );
     await _save();
     notifyListeners();
   }
@@ -176,6 +200,7 @@ class AppStore extends ChangeNotifier {
     required int estimatedPrice,
     required int deposit,
     required String assignedTo,
+    String depositMethod = 'cash',
   }) async {
     // Reuse customer if phone matches, else create new
     final normalizedPhone = _normalizePhone(customerPhone);
@@ -220,7 +245,7 @@ class AppStore extends ChangeNotifier {
         id: _nextId('PAY', payments.map((p) => p.id)),
         jobId: newJobId,
         amount: deposit,
-        method: 'cash',
+        method: depositMethod,
         paidAt: DateTime.now(),
       ));
     }

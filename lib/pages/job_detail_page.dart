@@ -1,5 +1,6 @@
 import 'package:animated_flip_counter/animated_flip_counter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -323,23 +324,154 @@ class _JobDetailPageState extends State<JobDetailPage> {
     final jobPayments = store.payments.where((p) => p.jobId == j.id).toList()
       ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
 
-    Future<void> advance() async {
+    Future<void> moveTo(JobStatus target) async {
       if (_advancing) return;
-      final next = j.status.next;
-      if (next == null) return;
-      if (next == JobStatus.collected && j.balance > 0) {
+      if (target == JobStatus.collected && j.balance > 0) {
         _toast('Collect the balance before marking collected',
             ToastificationType.warning);
         return;
       }
       setState(() => _advancing = true);
       try {
-        await store.advanceStatus(j.id);
+        await store.setStatus(j.id, target);
         if (!mounted) return;
-        _toast('Moved to ${next.label}', ToastificationType.success);
+        _toast(
+            target == JobStatus.repairing &&
+                    j.status == JobStatus.waitingPart
+                ? 'Repair resumed'
+                : 'Moved to ${target.label}',
+            ToastificationType.success);
       } finally {
         if (mounted) setState(() => _advancing = false);
       }
+    }
+
+    Future<void> advance() async {
+      final next = j.status.next;
+      if (next == null) return;
+      await moveTo(next);
+    }
+
+    Future<void> showUpdateJob() async {
+      final priceController =
+          TextEditingController(text: j.finalPrice.toString());
+      final partController = TextEditingController(text: j.partName ?? '');
+      final notesController = TextEditingController(text: j.notes);
+      String? error;
+      var saving = false;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              Future<void> save() async {
+                if (saving) return;
+                final price = store.canSeeMoney
+                    ? int.tryParse(priceController.text.trim())
+                    : j.finalPrice;
+                if (price == null || price <= 0) {
+                  setDialogState(() => error = 'Enter final price above 0');
+                  return;
+                }
+                if (price < j.deposit) {
+                  setDialogState(() => error =
+                      'Final price cannot be less than deposit paid (${_money(j.deposit)})');
+                  return;
+                }
+                setDialogState(() {
+                  saving = true;
+                  error = null;
+                });
+                await store.updateJobDetails(
+                  j.id,
+                  finalPrice: price,
+                  partName: partController.text.trim().isEmpty
+                      ? null
+                      : partController.text.trim(),
+                  notes: notesController.text.trim(),
+                );
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                if (mounted) _toast('Job updated', ToastificationType.success);
+              }
+
+              return AlertDialog(
+                title: const Text('Update job'),
+                content: SizedBox(
+                  width: 420,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (store.canSeeMoney) ...[
+                          TextField(
+                            controller: priceController,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly
+                            ],
+                            decoration: const InputDecoration(
+                              labelText: 'Final price (\u20A6)',
+                              prefixIcon: Icon(LucideIcons.banknote),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        TextField(
+                          controller: partController,
+                          decoration: const InputDecoration(
+                            labelText: 'Part needed / used',
+                            hintText: 'e.g. iPhone 13 screen assembly',
+                            prefixIcon: Icon(LucideIcons.package),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: notesController,
+                          maxLines: 3,
+                          decoration: const InputDecoration(
+                            labelText: 'Notes',
+                            prefixIcon: Icon(LucideIcons.stickyNote),
+                          ),
+                        ),
+                        if (error != null) ...[
+                          const SizedBox(height: 10),
+                          Text(error!,
+                              style: const TextStyle(
+                                  color: Colors.redAccent,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed:
+                        saving ? null : () => Navigator.pop(dialogContext),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton.icon(
+                    onPressed: saving ? null : save,
+                    icon: saving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(LucideIcons.check, size: 16),
+                    label: Text(saving ? 'Saving...' : 'Save update'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+      priceController.dispose();
+      partController.dispose();
+      notesController.dispose();
     }
 
     return LayoutBuilder(builder: (context, constraints) {
@@ -359,9 +491,28 @@ class _JobDetailPageState extends State<JobDetailPage> {
                   : const Icon(LucideIcons.arrowRight, size: 17),
               label: Text(_advancing
                   ? 'Working...'
-                  : narrow
-                      ? 'Advance'
-                      : 'Advance to ${j.status.next!.label}'),
+                  : j.status == JobStatus.waitingPart
+                      ? 'Resume Repairing'
+                      : narrow
+                          ? 'Advance'
+                          : 'Advance to ${j.status.next!.label}'),
+            )
+          : null;
+
+      final partButton = canAdvance && j.status == JobStatus.repairing
+          ? OutlinedButton.icon(
+              onPressed:
+                  _advancing ? null : () => moveTo(JobStatus.waitingPart),
+              icon: const Icon(LucideIcons.package, size: 16),
+              label: const Text('Waiting Part'),
+            )
+          : null;
+
+      final updateButton = canAdvance && j.status != JobStatus.collected
+          ? OutlinedButton.icon(
+              onPressed: _advancing ? null : showUpdateJob,
+              icon: const Icon(LucideIcons.pencil, size: 16),
+              label: const Text('Update'),
             )
           : null;
 
@@ -639,11 +790,17 @@ class _JobDetailPageState extends State<JobDetailPage> {
                   Expanded(child: titleBlock),
                 ]),
                 const SizedBox(height: 14),
-                Row(children: [
-                  StatusChip(status: j.status),
-                  const Spacer(),
-                  if (advanceButton != null) advanceButton,
-                ]),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatusChip(status: j.status),
+                    if (updateButton != null) updateButton,
+                    if (partButton != null) partButton,
+                    if (advanceButton != null) advanceButton,
+                  ],
+                ),
               ])
             else
               Row(children: [
@@ -652,8 +809,16 @@ class _JobDetailPageState extends State<JobDetailPage> {
                 Expanded(child: titleBlock),
                 const SizedBox(width: 12),
                 StatusChip(status: j.status),
-                if (advanceButton != null) ...[
+                if (updateButton != null) ...[
                   const SizedBox(width: 12),
+                  updateButton,
+                ],
+                if (partButton != null) ...[
+                  const SizedBox(width: 8),
+                  partButton,
+                ],
+                if (advanceButton != null) ...[
+                  const SizedBox(width: 8),
                   advanceButton,
                 ],
               ]),

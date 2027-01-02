@@ -37,9 +37,9 @@ extension JobStatusX on JobStatus {
       case JobStatus.waitingApproval:
         return JobStatus.repairing;
       case JobStatus.repairing:
-        return JobStatus.waitingPart;
-      case JobStatus.waitingPart:
         return JobStatus.ready;
+      case JobStatus.waitingPart:
+        return JobStatus.repairing;
       case JobStatus.ready:
         return JobStatus.collected;
       case JobStatus.collected:
@@ -113,12 +113,14 @@ class Job {
 
   int get balance => finalPrice - deposit;
 
+  static const _unsetPart = Object();
+
   Job copyWith({
     JobStatus? status,
     int? finalPrice,
     int? deposit,
     String? assignedTo,
-    String? partName,
+    Object? partName = _unsetPart,
     String? notes,
   }) {
     return Job(
@@ -135,7 +137,8 @@ class Job {
       deposit: deposit ?? this.deposit,
       status: status ?? this.status,
       assignedTo: assignedTo ?? this.assignedTo,
-      partName: partName ?? this.partName,
+      partName:
+          identical(partName, _unsetPart) ? this.partName : partName as String?,
       createdAt: createdAt,
       notes: notes ?? this.notes,
     );
