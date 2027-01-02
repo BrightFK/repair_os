@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:animated_flip_counter/animated_flip_counter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
+
 import '../data/models.dart';
 import '../state/role.dart';
 import '../state/store.dart';
@@ -336,8 +339,7 @@ class _JobDetailPageState extends State<JobDetailPage> {
         await store.setStatus(j.id, target);
         if (!mounted) return;
         _toast(
-            target == JobStatus.repairing &&
-                    j.status == JobStatus.waitingPart
+            target == JobStatus.repairing && j.status == JobStatus.waitingPart
                 ? 'Repair resumed'
                 : 'Moved to ${target.label}',
             ToastificationType.success);
@@ -406,6 +408,7 @@ class _JobDetailPageState extends State<JobDetailPage> {
                         if (store.canSeeMoney) ...[
                           TextField(
                             controller: priceController,
+                            maxLength: 7,
                             keyboardType: TextInputType.number,
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly
@@ -419,6 +422,7 @@ class _JobDetailPageState extends State<JobDetailPage> {
                         ],
                         TextField(
                           controller: partController,
+                          maxLength: 60,
                           decoration: const InputDecoration(
                             labelText: 'Part needed / used',
                             hintText: 'e.g. iPhone 13 screen assembly',
@@ -428,6 +432,7 @@ class _JobDetailPageState extends State<JobDetailPage> {
                         const SizedBox(height: 12),
                         TextField(
                           controller: notesController,
+                          maxLength: 240,
                           maxLines: 3,
                           decoration: const InputDecoration(
                             labelText: 'Notes',
@@ -447,6 +452,107 @@ class _JobDetailPageState extends State<JobDetailPage> {
                   ),
                 ),
                 actions: [
+                  TextButton.icon(
+                    onPressed: () {
+                      final demoRandom =
+                          Random(DateTime.now().microsecondsSinceEpoch);
+                      final demoFault = j.fault.toLowerCase();
+                      final demoParts = demoFault.contains('screen') ||
+                              demoFault.contains('touch') ||
+                              demoFault.contains('display')
+                          ? const [
+                              'Replacement screen',
+                              'Screen flex cable',
+                              'Display connector',
+                              'Touch digitizer'
+                            ]
+                          : demoFault.contains('charg') ||
+                                  demoFault.contains('port')
+                              ? const [
+                                  'Charging port board',
+                                  'USB-C charging port',
+                                  'Charging flex cable',
+                                  'Power IC'
+                                ]
+                              : demoFault.contains('battery') ||
+                                      demoFault.contains('power') ||
+                                      demoFault.contains('shuts down')
+                                  ? const [
+                                      'Replacement battery',
+                                      'Battery connector',
+                                      'Power flex cable',
+                                      'Battery protection board'
+                                    ]
+                                  : demoFault.contains('speaker') ||
+                                          demoFault.contains('sound') ||
+                                          demoFault.contains('earpiece')
+                                      ? const [
+                                          'Earpiece speaker',
+                                          'Loudspeaker module',
+                                          'Speaker mesh kit',
+                                          'Audio flex cable'
+                                        ]
+                                      : demoFault.contains('camera')
+                                          ? const [
+                                              'Rear camera module',
+                                              'Camera lens glass',
+                                              'Camera flex cable',
+                                              'Camera lens glass kit'
+                                            ]
+                                          : demoFault.contains('face id') ||
+                                                  demoFault
+                                                      .contains('fingerprint')
+                                              ? const [
+                                                  'Face ID flex cable',
+                                                  'Fingerprint sensor',
+                                                  'Sensor flex cable',
+                                                  'Front sensor module'
+                                                ]
+                                              : const [
+                                                  'Main flex cable',
+                                                  'Power button flex',
+                                                  'SIM tray reader',
+                                                  'Board connector'
+                                                ];
+                      var demoPart =
+                          demoParts[demoRandom.nextInt(demoParts.length)];
+                      while (demoPart == partController.text.trim()) {
+                        demoPart =
+                            demoParts[demoRandom.nextInt(demoParts.length)];
+                      }
+                      const demoNotes = [
+                        'Diagnosis confirmed and customer approval recorded.',
+                        'Bench test started. Old part kept for customer inspection.',
+                        'Repair in progress. Final testing will cover charging, sound, and touch.',
+                        'Part checked against device model before fitting.',
+                        'Customer updated. Waiting for final quality check before collection.'
+                      ];
+                      var demoNote =
+                          demoNotes[demoRandom.nextInt(demoNotes.length)];
+                      if (j.status == JobStatus.waitingPart) {
+                        demoNote = 'Waiting for part delivery. $demoNote';
+                      }
+                      demoNote = '$demoNote Part: $demoPart.';
+                      while (demoNote == notesController.text.trim()) {
+                        demoNote =
+                            '${demoNotes[demoRandom.nextInt(demoNotes.length)]} Part: $demoPart.';
+                      }
+                      final demoBase = j.finalPrice > j.deposit + 5000
+                          ? j.finalPrice
+                          : j.deposit + 5000;
+                      var demoPrice =
+                          demoBase + (1 + demoRandom.nextInt(12)) * 500;
+                      while (
+                          demoPrice.toString() == priceController.text.trim()) {
+                        demoPrice += 500;
+                      }
+                      priceController.text = demoPrice.toString();
+                      partController.text = demoPart;
+                      notesController.text = demoNote;
+                    },
+                    icon: const Icon(LucideIcons.zap, size: 16),
+                    label: const Text('Fill demo'),
+                  ),
                   TextButton(
                     onPressed:
                         saving ? null : () => Navigator.pop(dialogContext),

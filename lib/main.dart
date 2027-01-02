@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 import 'data/models.dart';
 import 'pages/dashboard_page.dart';
+import 'pages/landing_page.dart';
 import 'pages/job_detail_page.dart';
 import 'pages/jobs_page.dart';
 import 'pages/payments_page.dart';
@@ -26,10 +27,11 @@ void main() {
 final _router = GoRouter(
   initialLocation: '/',
   routes: [
+    GoRoute(path: '/', builder: (_, __) => const LandingPage()),
     ShellRoute(
       builder: (context, state, child) => AppShell(child: child),
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const DashboardPage()),
+        GoRoute(path: '/dashboard', builder: (_, __) => const DashboardPage()),
         GoRoute(path: '/jobs', builder: (_, __) => const JobsPage()),
         GoRoute(
           path: '/jobs/:id',
@@ -70,11 +72,12 @@ class AppShell extends StatelessWidget {
   final Widget child;
   const AppShell({super.key, required this.child});
 
-  bool _selected(String location, String path) =>
-      path == '/' ? location == '/' : location.startsWith(path);
+  bool _selected(String location, String path) => path == '/dashboard'
+      ? location == '/dashboard'
+      : location.startsWith(path);
 
   String _title(String location) {
-    if (location == '/') return 'Dashboard';
+    if (location == '/dashboard') return 'Dashboard';
     if (location.startsWith('/jobs/')) return 'Job details';
     if (location.startsWith('/jobs')) return 'Jobs';
     if (location.startsWith('/payments')) return 'Payments';
@@ -88,12 +91,11 @@ class AppShell extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final desktop = width >= AppBreakpoints.desktop;
     final phone = width < AppBreakpoints.phone;
-    final activeJobs = store.visibleJobs
-        .where((j) => j.status != JobStatus.collected)
-        .length;
+    final activeJobs =
+        store.visibleJobs.where((j) => j.status != JobStatus.collected).length;
 
     final nav = <_NavItem>[
-      const _NavItem('/', 'Dashboard', LucideIcons.layoutDashboard),
+      const _NavItem('/dashboard', 'Dashboard', LucideIcons.layoutDashboard),
       _NavItem('/jobs', 'Jobs', LucideIcons.clipboardList, activeJobs),
       if (store.role != AppRole.technician)
         _NavItem(
