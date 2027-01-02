@@ -18,8 +18,11 @@ RepairOS is a portfolio demo for **FixPoint Phone Repairs**, a phone repair shop
 ### Payments
 ![RepairOS payments](docs/screenshots/payments.png)
 
-### Mobile jobs
-![RepairOS mobile jobs](docs/screenshots/mobile-jobs.png)
+### Mobile
+
+| Dashboard | Jobs | Job detail | Payments |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/mobile-dashboard.png" width="220" alt="RepairOS mobile dashboard"> | <img src="docs/screenshots/mobile-jobs.png" width="220" alt="RepairOS mobile jobs"> | <img src="docs/screenshots/mobile-job-detail.png" width="220" alt="RepairOS mobile job detail"> | <img src="docs/screenshots/mobile-payments.png" width="220" alt="RepairOS mobile payments"> |
 
 ## Roles
 
