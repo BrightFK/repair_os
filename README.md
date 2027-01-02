@@ -24,6 +24,15 @@ RepairOS is a portfolio demo for **FixPoint Phone Repairs**, a phone repair shop
 | --- | --- | --- | --- |
 | <img src="docs/screenshots/mobile-dashboard.png" width="220" alt="RepairOS mobile dashboard"> | <img src="docs/screenshots/mobile-jobs.png" width="220" alt="RepairOS mobile jobs"> | <img src="docs/screenshots/mobile-job-detail.png" width="220" alt="RepairOS mobile job detail"> | <img src="docs/screenshots/mobile-payments.png" width="220" alt="RepairOS mobile payments"> |
 
+## Try the demo
+
+1. Switch between **Owner**, **Front Desk**, and **Technician** from the role switcher.
+2. Open **Jobs** and create a new repair job.
+3. Open a job and move it through diagnosis, approval, repair, waiting part, ready, and collection.
+4. Record a deposit or balance payment by cash, transfer, or POS.
+5. Switch to **Technician** and confirm money panels are hidden.
+6. Use **Reset demo** to restore the original seed data.
+
 ## Roles
 
 | Role | What they can do |
@@ -45,6 +54,7 @@ A repairing job can also move to **Waiting Part**, then resume repairing when th
 - Dashboard with active jobs, ready jobs, approvals, balances, attention list, and recent jobs
 - Jobs list with search, status filter, and sorting
 - New job intake for customer, phone, device, IMEI/serial, fault, condition, accessories, PIN, estimate, deposit, deposit method, and technician assignment
+- Fill demo buttons generate unique sample data for stressful forms
 - Customer reuse by normalized Nigerian phone number
 - Job detail with customer, device, fault, assignment, part, status, payment progress, payment history, PIN visibility, and notes
 - Update final price, part needed/used, and notes after diagnosis
@@ -68,4 +78,7 @@ This is a portfolio demo, not a production system. The shop, customers, staff, j
 
 ## Run locally
 
-Install packages with `flutter pub get`, then run with `flutter run -d chrome`.
+```bash
+flutter pub get
+flutter run -d chrome
+```
