@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models.dart';
@@ -8,6 +8,7 @@ import 'role.dart';
 class AppStore extends ChangeNotifier {
   static const _jobsKey = 'repair_os_jobs_v1';
   static const _paymentsKey = 'repair_os_payments_v1';
+  static const _customersKey = 'repair_os_customers_v1';
 
   AppRole role = AppRole.owner;
   String currentTech = 'TECH-1';
@@ -16,25 +17,63 @@ class AppStore extends ChangeNotifier {
   List<Payment> payments = [];
   bool loaded = false;
 
-  List<Customer> customers = seedCustomers;
-  List<StaffUser> staff = seedStaff;
+  List<Customer> customers = List<Customer>.from(seedCustomers);
+  List<StaffUser> staff = List<StaffUser>.from(seedStaff);
+
+  String _normalizePhone(String phone) {
+    var value = phone.trim().replaceAll(RegExp(r'[\s-]'), '');
+    if (value.startsWith('+234')) {
+      value = '0${value.substring(4)}';
+    }
+    return value;
+  }
+
+  String _nextId(String prefix, Iterable<String> ids) {
+    var highest = 0;
+    for (final id in ids) {
+      final number = int.tryParse(id.split('-').last) ?? 0;
+      if (number > highest) highest = number;
+    }
+    return '$prefix-${(highest + 1).toString().padLeft(3, '0')}';
+  }
 
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final jobsRaw = prefs.getString(_jobsKey);
-    final payRaw = prefs.getString(_paymentsKey);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jobsRaw = prefs.getString(_jobsKey);
+      final payRaw = prefs.getString(_paymentsKey);
+      final customersRaw = prefs.getString(_customersKey);
 
-    if (jobsRaw == null || payRaw == null) {
+      if (jobsRaw == null || payRaw == null) {
+        jobs = List<Job>.from(seedJobs);
+        payments = List<Payment>.from(seedPayments);
+        customers = List<Customer>.from(seedCustomers);
+        await _save();
+      } else {
+        jobs = (jsonDecode(jobsRaw) as List)
+            .map((e) => Job.fromJson(e as Map<String, dynamic>))
+            .toList();
+        payments = (jsonDecode(payRaw) as List)
+            .map((e) => Payment.fromJson(e as Map<String, dynamic>))
+            .toList();
+        if (customersRaw == null) {
+          customers = List<Customer>.from(seedCustomers);
+          await _save();
+        } else {
+          customers = (jsonDecode(customersRaw) as List)
+              .map((e) => Customer.fromJson(e as Map<String, dynamic>))
+              .toList();
+        }
+      }
+    } catch (_) {
       jobs = List<Job>.from(seedJobs);
       payments = List<Payment>.from(seedPayments);
-      await _save();
-    } else {
-      jobs = (jsonDecode(jobsRaw) as List)
-          .map((e) => Job.fromJson(e as Map<String, dynamic>))
-          .toList();
-      payments = (jsonDecode(payRaw) as List)
-          .map((e) => Payment.fromJson(e as Map<String, dynamic>))
-          .toList();
+      customers = List<Customer>.from(seedCustomers);
+      try {
+        await _save();
+      } catch (_) {
+        loaded = true;
+      }
     }
     loaded = true;
     notifyListeners();
@@ -42,26 +81,22 @@ class AppStore extends ChangeNotifier {
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_jobsKey, jsonEncode(jobs.map((e) => e.toJson()).toList()));
     await prefs.setString(
-        _paymentsKey,
-        jsonEncode(payments
-            .map((e) => {
-                  'id': e.id,
-                  'jobId': e.jobId,
-                  'amount': e.amount,
-                  'method': e.method,
-                  'paidAt': e.paidAt.toIso8601String(),
-                })
-            .toList()));
+        _jobsKey, jsonEncode(jobs.map((e) => e.toJson()).toList()));
+    await prefs.setString(
+        _paymentsKey, jsonEncode(payments.map((e) => e.toJson()).toList()));
+    await prefs.setString(_customersKey,
+        jsonEncode(customers.map((e) => e.toJson()).toList()));
   }
 
   Future<void> resetDemo() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_jobsKey);
     await prefs.remove(_paymentsKey);
+    await prefs.remove(_customersKey);
     jobs = List<Job>.from(seedJobs);
     payments = List<Payment>.from(seedPayments);
+    customers = List<Customer>.from(seedCustomers);
     await _save();
     notifyListeners();
   }
@@ -119,7 +154,7 @@ class AppStore extends ChangeNotifier {
     final newDeposit = job.deposit + amount;
     jobs[idx] = job.copyWith(deposit: newDeposit > job.finalPrice ? job.finalPrice : newDeposit);
     payments.add(Payment(
-      id: 'PAY-${(payments.length + 1).toString().padLeft(3, '0')}',
+      id: _nextId('PAY', payments.map((p) => p.id)),
       jobId: jobId,
       amount: amount,
       method: method,
@@ -143,19 +178,25 @@ class AppStore extends ChangeNotifier {
     required String assignedTo,
   }) async {
     // Reuse customer if phone matches, else create new
+    final normalizedPhone = _normalizePhone(customerPhone);
     Customer? customer;
     try {
-      customer = customers.firstWhere((c) => c.phone == customerPhone);
+      customer = customers
+          .firstWhere((c) => _normalizePhone(c.phone) == normalizedPhone);
     } catch (_) {
       customer = null;
     }
     if (customer == null) {
-      final newId = 'C-${(customers.length + 1).toString().padLeft(3, '0')}';
-      customer = Customer(id: newId, name: customerName, phone: customerPhone);
+      final newId = _nextId('C', [
+        ...customers.map((c) => c.id),
+        ...jobs.map((j) => j.customerId),
+      ]);
+      customer =
+          Customer(id: newId, name: customerName, phone: normalizedPhone);
       customers = [...customers, customer];
     }
 
-    final newJobId = 'JOB-${(jobs.length + 1).toString().padLeft(3, '0')}';
+    final newJobId = _nextId('JOB', jobs.map((j) => j.id));
     jobs.add(Job(
       id: newJobId,
       customerId: customer.id,
@@ -176,7 +217,7 @@ class AppStore extends ChangeNotifier {
     ));
     if (deposit > 0) {
       payments.add(Payment(
-        id: 'PAY-${(payments.length + 1).toString().padLeft(3, '0')}',
+        id: _nextId('PAY', payments.map((p) => p.id)),
         jobId: newJobId,
         amount: deposit,
         method: 'cash',

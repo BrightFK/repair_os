@@ -28,6 +28,8 @@ class JobDetailPage extends StatefulWidget {
 
 class _JobDetailPageState extends State<JobDetailPage> {
   bool _pinVisible = false;
+  bool _advancing = false;
+  bool _paying = false;
   String _payMethod = 'cash';
 
   static const _sub = TextStyle(fontSize: 12, color: AppColors.textSecondary);
@@ -322,6 +324,7 @@ class _JobDetailPageState extends State<JobDetailPage> {
       ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
 
     Future<void> advance() async {
+      if (_advancing) return;
       final next = j.status.next;
       if (next == null) return;
       if (next == JobStatus.collected && j.balance > 0) {
@@ -329,9 +332,14 @@ class _JobDetailPageState extends State<JobDetailPage> {
             ToastificationType.warning);
         return;
       }
-      await store.advanceStatus(j.id);
-      if (!mounted) return;
-      _toast('Moved to ${next.label}', ToastificationType.success);
+      setState(() => _advancing = true);
+      try {
+        await store.advanceStatus(j.id);
+        if (!mounted) return;
+        _toast('Moved to ${next.label}', ToastificationType.success);
+      } finally {
+        if (mounted) setState(() => _advancing = false);
+      }
     }
 
     return LayoutBuilder(builder: (context, constraints) {
@@ -341,10 +349,19 @@ class _JobDetailPageState extends State<JobDetailPage> {
 
       final advanceButton = canAdvance && j.status.next != null
           ? FilledButton.icon(
-              onPressed: advance,
-              icon: const Icon(LucideIcons.arrowRight, size: 17),
-              label: Text(
-                  narrow ? 'Advance' : 'Advance to ${j.status.next!.label}'),
+              onPressed: _advancing ? null : advance,
+              icon: _advancing
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(LucideIcons.arrowRight, size: 17),
+              label: Text(_advancing
+                  ? 'Working...'
+                  : narrow
+                      ? 'Advance'
+                      : 'Advance to ${j.status.next!.label}'),
             )
           : null;
 
@@ -472,28 +489,42 @@ class _JobDetailPageState extends State<JobDetailPage> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: j.balance > 0 && canCollectBalance
+                onPressed: j.balance > 0 && canCollectBalance && !_paying
                     ? () async {
-                        final bal = j.balance;
-                        await store.markPaid(j.id, bal, _payMethod);
-                        if (!mounted) return;
-                        _toast('Balance marked as paid',
-                            ToastificationType.success);
+                        if (_paying) return;
+                        setState(() => _paying = true);
+                        try {
+                          final bal = j.balance;
+                          await store.markPaid(j.id, bal, _payMethod);
+                          if (!mounted) return;
+                          _toast('Balance marked as paid',
+                              ToastificationType.success);
+                        } finally {
+                          if (mounted) setState(() => _paying = false);
+                        }
                       }
                     : null,
-                icon: Icon(
-                  j.balance <= 0
-                      ? LucideIcons.check
-                      : canCollectBalance
-                          ? LucideIcons.wallet
-                          : LucideIcons.lock,
-                  size: 17,
-                ),
-                label: Text(j.balance <= 0
-                    ? 'Fully paid'
-                    : canCollectBalance
-                        ? 'Mark balance paid (${_money(j.balance)})'
-                        : 'Waiting approval'),
+                icon: _paying
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        j.balance <= 0
+                            ? LucideIcons.check
+                            : canCollectBalance
+                                ? LucideIcons.wallet
+                                : LucideIcons.lock,
+                        size: 17,
+                      ),
+                label: Text(_paying
+                    ? 'Saving...'
+                    : j.balance <= 0
+                        ? 'Fully paid'
+                        : canCollectBalance
+                            ? 'Mark balance paid (${_money(j.balance)})'
+                            : 'Waiting approval'),
               ),
             ),
           ]),

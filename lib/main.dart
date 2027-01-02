@@ -144,6 +144,25 @@ class AppShell extends StatelessWidget {
     );
 
     Future<void> reset() async {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Reset demo data?'),
+          content: const Text(
+              'Jobs, payments, and new customers will return to the starting demo data.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Reset demo'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
       await store.resetDemo();
       if (!context.mounted) return;
       toastification.show(
