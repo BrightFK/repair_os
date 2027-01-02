@@ -88,8 +88,9 @@ class AppShell extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final desktop = width >= AppBreakpoints.desktop;
     final phone = width < AppBreakpoints.phone;
-    final activeJobs =
-        store.jobs.where((j) => j.status != JobStatus.collected).length;
+    final activeJobs = store.visibleJobs
+        .where((j) => j.status != JobStatus.collected)
+        .length;
 
     final nav = <_NavItem>[
       const _NavItem('/', 'Dashboard', LucideIcons.layoutDashboard),
@@ -184,14 +185,18 @@ class AppShell extends StatelessWidget {
       child: Row(
         children: [
           if (!desktop) ...[
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(10)),
-              child:
-                  const Icon(LucideIcons.wrench, color: Colors.white, size: 18),
+            InkWell(
+              onTap: () => context.go('/'),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(10)),
+                child: const Icon(LucideIcons.wrench,
+                    color: Colors.white, size: 18),
+              ),
             ),
             const SizedBox(width: 10),
           ],
@@ -200,15 +205,18 @@ class AppShell extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  desktop ? _title(location) : 'RepairOS',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      color: AppColors.textPrimary),
+                InkWell(
+                  onTap: desktop ? null : () => context.go('/'),
+                  child: Text(
+                    desktop ? _title(location) : 'RepairOS',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        color: AppColors.textPrimary),
+                  ),
                 ),
                 if (!phone)
                   Text(
@@ -352,37 +360,41 @@ class AppShell extends StatelessWidget {
                 const SizedBox(height: 22),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(11)),
-                        child: const Icon(LucideIcons.wrench,
-                            color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(width: 11),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('RepairOS',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.3)),
-                            Text('FixPoint Phone Repairs',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    color: Color(0xFF9DB2D1), fontSize: 11)),
-                          ],
+                  child: InkWell(
+                    onTap: () => context.go('/'),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(11)),
+                          child: const Icon(LucideIcons.wrench,
+                              color: Colors.white, size: 20),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 11),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('RepairOS',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3)),
+                              Text('FixPoint Phone Repairs',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      color: Color(0xFF9DB2D1), fontSize: 11)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 30),

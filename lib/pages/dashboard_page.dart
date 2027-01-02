@@ -451,7 +451,7 @@ class DashboardPage extends StatelessWidget {
             AppColors.danger,
             AppColors.dangerSoft,
             '${j.device} is still not collected',
-            '${j.id} \u2022 Ready, received ${_age(j.createdAt).toLowerCase()}'),
+            '${j.id} \u2022 Ready for collection, received ${_age(j.createdAt).toLowerCase()}'),
       for (final j
           in visible.where((j) => j.status == JobStatus.waitingApproval))
         _A(
@@ -488,7 +488,7 @@ class DashboardPage extends StatelessWidget {
             'Ready for collection',
             ready,
             overdue.isEmpty
-                ? 'No old ready jobs'
+                ? 'Nothing waiting too long'
                 : '${overdue.length} waiting 3+ days',
             LucideIcons.check,
             AppColors.success,

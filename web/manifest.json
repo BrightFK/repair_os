@@ -1,11 +1,11 @@
 {
-    "name": "repair_os",
-    "short_name": "repair_os",
+    "name": "RepairOS | FixPoint Phone Repairs",
+    "short_name": "RepairOS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0C1B33",
+    "theme_color": "#0C1B33",
+    "description": "RepairOS demo for FixPoint Phone Repairs. Track repair jobs, approvals, parts, deposits, and balances by role.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

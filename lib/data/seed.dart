@@ -1,6 +1,9 @@
-﻿import 'models.dart';
+import 'models.dart';
 
-final DateTime seedNow = DateTime(2026, 12, 31, 9, 0);
+DateTime _seedDay(int daysAgo, int hour, int minute) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day - daysAgo, hour, minute);
+}
 
 final List<Customer> seedCustomers = [
   const Customer(id: 'C-001', name: 'Adaeze Okafor', phone: '08031234567'),
@@ -34,7 +37,7 @@ final List<Job> seedJobs = [
     status: JobStatus.waitingApproval,
     assignedTo: 'TECH-1',
     partName: 'iPhone 13 screen assembly (OEM)',
-    createdAt: DateTime(2026, 12, 28, 10, 15),
+    createdAt: _seedDay(3, 10, 15),
     notes: 'Customer approved 45k, tech found charging flex also bad — needs re-approval at 48k',
   ),
   Job(
@@ -52,7 +55,7 @@ final List<Job> seedJobs = [
     status: JobStatus.repairing,
     assignedTo: 'TECH-2',
     partName: null,
-    createdAt: DateTime(2026, 12, 29, 14, 30),
+    createdAt: _seedDay(2, 14, 30),
     notes: 'Battery replacement in progress',
   ),
   Job(
@@ -70,7 +73,7 @@ final List<Job> seedJobs = [
     status: JobStatus.diagnosing,
     assignedTo: 'TECH-1',
     partName: null,
-    createdAt: DateTime(2026, 12, 31, 8, 5),
+    createdAt: _seedDay(0, 8, 5),
     notes: 'Awaiting inspection',
   ),
   Job(
@@ -88,7 +91,7 @@ final List<Job> seedJobs = [
     status: JobStatus.received,
     assignedTo: 'TECH-2',
     partName: null,
-    createdAt: DateTime(2026, 12, 31, 8, 45),
+    createdAt: _seedDay(0, 8, 45),
     notes: 'Received this morning, urgent',
   ),
   Job(
@@ -106,7 +109,7 @@ final List<Job> seedJobs = [
     status: JobStatus.waitingPart,
     assignedTo: 'TECH-1',
     partName: 'iPhone 11 TrueDepth camera flex',
-    createdAt: DateTime(2026, 12, 27, 16, 20),
+    createdAt: _seedDay(4, 16, 20),
     notes: 'Part ordered from Computer Village, expected Friday',
   ),
   Job(
@@ -124,7 +127,7 @@ final List<Job> seedJobs = [
     status: JobStatus.received,
     assignedTo: 'TECH-2',
     partName: null,
-    createdAt: DateTime(2026, 12, 31, 9, 10),
+    createdAt: _seedDay(0, 9, 10),
     notes: 'Just dropped off, customer waiting for call',
   ),
   Job(
@@ -142,7 +145,7 @@ final List<Job> seedJobs = [
     status: JobStatus.ready,
     assignedTo: 'TECH-2',
     partName: 'iPad charging port flex (tested OK)',
-    createdAt: DateTime(2026, 12, 26, 11, 0),
+    createdAt: _seedDay(5, 11, 0),
     notes: 'Repair complete, tested OK — customer notified',
   ),
   Job(
@@ -160,8 +163,8 @@ final List<Job> seedJobs = [
     status: JobStatus.ready,
     assignedTo: 'TECH-1',
     partName: 'S22 Ultra SIM reader module',
-    createdAt: DateTime(2026, 12, 25, 13, 0),
-    notes: 'Done — waiting for customer pickup since 28th',
+    createdAt: _seedDay(6, 13, 0),
+    notes: 'Done — waiting for customer pickup',
   ),
   Job(
     id: 'JOB-009',
@@ -178,8 +181,8 @@ final List<Job> seedJobs = [
     status: JobStatus.collected,
     assignedTo: 'TECH-1',
     partName: 'XR rear camera module',
-    createdAt: DateTime(2026, 12, 20, 10, 0),
-    notes: 'Paid in full, collected 26th',
+    createdAt: _seedDay(11, 10, 0),
+    notes: 'Paid in full and collected',
   ),
   Job(
     id: 'JOB-010',
@@ -196,8 +199,8 @@ final List<Job> seedJobs = [
     status: JobStatus.collected,
     assignedTo: 'TECH-2',
     partName: 'Keypad replacement',
-    createdAt: DateTime(2026, 12, 18, 15, 0),
-    notes: 'Collected 22nd, paid cash',
+    createdAt: _seedDay(13, 15, 0),
+    notes: 'Collected, paid cash',
   ),
   Job(
     id: 'JOB-011',
@@ -214,7 +217,7 @@ final List<Job> seedJobs = [
     status: JobStatus.diagnosing,
     assignedTo: 'TECH-1',
     partName: null,
-    createdAt: DateTime(2026, 12, 30, 12, 0),
+    createdAt: _seedDay(1, 12, 0),
     notes: 'Still diagnosing — customer gave PIN for testing',
   ),
   Job(
@@ -232,20 +235,20 @@ final List<Job> seedJobs = [
     status: JobStatus.waitingApproval,
     assignedTo: 'TECH-2',
     partName: 'Speaker module',
-    createdAt: DateTime(2026, 12, 29, 9, 0),
+    createdAt: _seedDay(2, 9, 0),
     notes: 'Diagnosis done — customer asked for final price in WhatsApp, not yet replied',
   ),
 ];
 
 final List<Payment> seedPayments = [
-  Payment(id: 'PAY-001', jobId: 'JOB-001', amount: 15000, method: 'transfer', paidAt: DateTime(2026, 12, 28, 10, 20)),
-  Payment(id: 'PAY-002', jobId: 'JOB-002', amount: 5000, method: 'cash', paidAt: DateTime(2026, 12, 29, 14, 35)),
-  Payment(id: 'PAY-003', jobId: 'JOB-004', amount: 10000, method: 'cash', paidAt: DateTime(2026, 12, 31, 8, 50)),
-  Payment(id: 'PAY-004', jobId: 'JOB-005', amount: 14000, method: 'pos', paidAt: DateTime(2026, 12, 27, 16, 25)),
-  Payment(id: 'PAY-005', jobId: 'JOB-006', amount: 5000, method: 'cash', paidAt: DateTime(2026, 12, 31, 9, 15)),
-  Payment(id: 'PAY-006', jobId: 'JOB-007', amount: 10000, method: 'transfer', paidAt: DateTime(2026, 12, 26, 11, 5)),
-  Payment(id: 'PAY-007', jobId: 'JOB-008', amount: 15000, method: 'pos', paidAt: DateTime(2026, 12, 25, 13, 5)),
-  Payment(id: 'PAY-008', jobId: 'JOB-009', amount: 20000, method: 'cash', paidAt: DateTime(2026, 12, 26, 10, 0)),
-  Payment(id: 'PAY-009', jobId: 'JOB-010', amount: 8000, method: 'cash', paidAt: DateTime(2026, 12, 22, 15, 0)),
-  Payment(id: 'PAY-010', jobId: 'JOB-012', amount: 9000, method: 'transfer', paidAt: DateTime(2026, 12, 29, 9, 5)),
+  Payment(id: 'PAY-001', jobId: 'JOB-001', amount: 15000, method: 'transfer', paidAt: _seedDay(3, 10, 20)),
+  Payment(id: 'PAY-002', jobId: 'JOB-002', amount: 5000, method: 'cash', paidAt: _seedDay(2, 14, 35)),
+  Payment(id: 'PAY-003', jobId: 'JOB-004', amount: 10000, method: 'cash', paidAt: _seedDay(0, 8, 50)),
+  Payment(id: 'PAY-004', jobId: 'JOB-005', amount: 14000, method: 'pos', paidAt: _seedDay(4, 16, 25)),
+  Payment(id: 'PAY-005', jobId: 'JOB-006', amount: 5000, method: 'cash', paidAt: _seedDay(0, 9, 15)),
+  Payment(id: 'PAY-006', jobId: 'JOB-007', amount: 10000, method: 'transfer', paidAt: _seedDay(5, 11, 5)),
+  Payment(id: 'PAY-007', jobId: 'JOB-008', amount: 15000, method: 'pos', paidAt: _seedDay(6, 13, 5)),
+  Payment(id: 'PAY-008', jobId: 'JOB-009', amount: 20000, method: 'cash', paidAt: _seedDay(5, 10, 0)),
+  Payment(id: 'PAY-009', jobId: 'JOB-010', amount: 8000, method: 'cash', paidAt: _seedDay(9, 15, 0)),
+  Payment(id: 'PAY-010', jobId: 'JOB-012', amount: 9000, method: 'transfer', paidAt: _seedDay(2, 9, 5)),
 ];
