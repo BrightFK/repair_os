@@ -8,7 +8,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import '../data/models.dart';
@@ -798,20 +797,10 @@ class _LandingPageState extends State<LandingPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        Shimmer.fromColors(
-                          baseColor: AppColors.primary,
-                          highlightColor: Colors.white,
-                          period: const Duration(milliseconds: 2200),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                borderRadius: BorderRadius.circular(14)),
-                            child: const Icon(LucideIcons.wrench,
-                                color: Colors.white, size: 22),
-                          ),
-                        ),
+                        ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.asset('assets/logo/repairos_icon.png',
+                                width: 44, height: 44, fit: BoxFit.cover)),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

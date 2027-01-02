@@ -109,16 +109,10 @@ class AppShell extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: const Icon(LucideIcons.wrench,
-                    color: Colors.white, size: 26),
-              )
+              ClipRRect(
+                      borderRadius: BorderRadius.circular(15),
+                      child: Image.asset('assets/logo/repairos_icon.png',
+                          width: 52, height: 52, fit: BoxFit.cover))
                   .animate()
                   .fadeIn(duration: 350.ms)
                   .slideY(begin: 0.12, end: 0, duration: 350.ms),
@@ -190,15 +184,10 @@ class AppShell extends StatelessWidget {
             InkWell(
               onTap: () => context.go('/'),
               borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(10)),
-                child: const Icon(LucideIcons.wrench,
-                    color: Colors.white, size: 18),
-              ),
+              child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset('assets/logo/repairos_icon.png',
+                      width: 34, height: 34, fit: BoxFit.cover)),
             ),
             const SizedBox(width: 10),
           ],
@@ -367,15 +356,10 @@ class AppShell extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     child: Row(
                       children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(11)),
-                          child: const Icon(LucideIcons.wrench,
-                              color: Colors.white, size: 20),
-                        ),
+                        ClipRRect(
+                            borderRadius: BorderRadius.circular(11),
+                            child: Image.asset('assets/logo/repairos_icon.png',
+                                width: 38, height: 38, fit: BoxFit.cover)),
                         const SizedBox(width: 11),
                         const Expanded(
                           child: Column(
